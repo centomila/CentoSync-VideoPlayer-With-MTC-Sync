@@ -1,12 +1,11 @@
-// Found by a review of the engine. Bugs are marked with `test.fail()`: remove it with the fix.
+// Found by a review of the engine, now fixed: the titles describe what happened before.
 // Most are in src/lib/sync/engine.test.ts.
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { CLIP, loadClip, openApp, PORT_2 } from './harness.js';
 
-// Ableton Live and others send no clock while stopped: the tempo changed meanwhile is ignored.
-test('BUG: SPP, a tempo changed while the clock is stopped', async ({ page }) => {
-	test.fail();
+// Ableton Live and others send no clock while stopped: the tempo changed meanwhile was ignored.
+test('SPP, a tempo changed while the clock is stopped', async ({ page }) => {
 	await openApp(page, { clock: true, clockWhileStopped: false, bpm: 120 });
 	await page.locator('#midi-inputs-spp').selectOption(PORT_2);
 	await page.getByText('SPP', { exact: true }).click();

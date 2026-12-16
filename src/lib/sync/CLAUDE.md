@@ -1,6 +1,6 @@
 # Sync engine
 
-MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `masterClock.ts` (DAW position as a function of time) → `videoChaser.ts` (moves the video) . `engine.ts` wires them to ports and stores. All but `engine.ts`, `midiInput.ts` and `videoChaser.ts` are pure and unit tested.
+MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `masterClock.ts` (DAW position as a function of time) → `videoChaser.ts` (moves the video) . `engine.ts` wires them to ports and stores. All but `engine.ts`, `midiInput.ts` and `videoChaser.ts` are pure. `engineRig.ts` runs the whole engine in Node with simulated time, MIDI and video: reproduce a sync bug there first (`engine.test.ts`).
 
 - Times are those of the MIDI driver (`event.timeStamp`), not of the handler.
 - A quarter frame timecode is complete 7/4 frames after the moment it describes.

@@ -1,4 +1,4 @@
-// The whole engine, in simulated time. Known bugs are marked with `fails`: remove it with the fix.
+// The whole engine, in simulated time. Every test of a bug describes what happened before its fix.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Daw } from '../../../tools/midi-sender/daw.js';
 import { CLOCK_PORT, openRig, PORT, type Rig } from './engineRig.js';
@@ -118,7 +118,7 @@ describe('engine: MTC', () => {
 	// seen from 75 to 78 ms, after 2 to 62 loops. The first timecode of the loop puts the target an instant before the
 	// video: hold() pauses it, and the `pause` event, that arrives when the target is already inside,
 	// is taken for a pause made by the user. The video stays still until the next Start.
-	it.fails('BUG: a loop from the start of the video freezes it', { timeout: 30000 }, async () => {
+	it('a loop from the start of the video freezes it', { timeout: 30000 }, async () => {
 		const random = noise();
 		rig = await openRig();
 		const daw = rig.daw({ lead: 59, jitter: random });
@@ -133,7 +133,7 @@ describe('engine: MTC', () => {
 	// Bitwig sends a full frame at every loop, and each one restarts the measure of the rate, that
 	// needs about 6 s without interruptions: in a loop of 2 or 4 bars it never ends. Here 29.97 non
 	// drop travels with the code of 30, one hour into the project: the video is 3.6 s off.
-	it.fails('BUG: in a short loop the real frame rate is never learned', async () => {
+	it('in a short loop the real frame rate is never learned', async () => {
 		rig = await openRig();
 		const daw = rig.daw({ rate: 3, format: '29.97', lead: 53 });
 		daw.locate(3600);
@@ -149,7 +149,7 @@ describe('engine: MTC', () => {
 	// Bitwig with a latency of 158 ms, played from a point just before the end of the loop. The full
 	// frame arrives when the lead isn't measured yet: then the new position is compared with a clock
 	// that is still at the old one, and the lead becomes 0 until the next Start.
-	it.fails.each([100, 200])('BUG: a jump %i ms after Play loses the lead', async (wait) => {
+	it.each([100, 200])('a jump %i ms after Play loses the lead', async (wait) => {
 		rig = await openRig();
 		const daw = rig.daw({ lead: 158 });
 		daw.locate(20);
@@ -164,7 +164,7 @@ describe('engine: MTC', () => {
 	// A DAW with buffers of 2048 samples at 48 kHz sends the quarter frames of a buffer together.
 	// The first one leaves late, `early` is shorter than the lead by more than the margin, and the
 	// lead is discarded: video 138 ms ahead during the whole playback, only for some positions.
-	it.fails('BUG: with big audio buffers the lead is sometimes discarded', async () => {
+	it('with big audio buffers the lead is sometimes discarded', async () => {
 		const errors = [];
 		for (let i = 0; i < 20; i++) {
 			rig = await openRig();
@@ -182,7 +182,7 @@ describe('engine: MTC', () => {
 	// A 4K file with few key frames, or on a network disk: each seek takes a second. The latency
 	// compensated is at most 0.5 s, so after every seek the error is still above the threshold and
 	// another one starts: the picture never moves.
-	it.fails.each([850, 1000])('BUG: seeks of %i ms never end', async (seekTime) => {
+	it.each([850, 1000])('seeks of %i ms never end', async (seekTime) => {
 		rig = await openRig({ seekTime });
 		const daw = rig.daw();
 		daw.locate(100);
@@ -196,7 +196,7 @@ describe('engine: MTC', () => {
 	});
 
 	// The DAW crashes or is closed, the cable is unplugged, the computer sleeps: no Stop arrives.
-	it.fails('BUG: the video plays forever when the DAW disappears', async () => {
+	it('the video plays forever when the DAW disappears', async () => {
 		rig = await openRig();
 		const daw = rig.daw();
 		daw.play();
@@ -209,7 +209,7 @@ describe('engine: MTC', () => {
 
 	// The page is opened or reloaded, or the port or the mode is chosen, while the DAW plays: the
 	// Start has passed, and the quarter frames that keep arriving are ignored until the next one.
-	it.fails('BUG: a playback already started is not joined', async () => {
+	it('a playback already started is not joined', async () => {
 		rig = await openRig();
 		rig.set(rig.stores.selectedMidiInputMTC, 'DISABLED');
 		const daw = rig.daw();
@@ -225,7 +225,7 @@ describe('engine: MTC', () => {
 	// A DAW that repositions during playback with Stop and Continue, without a full frame. Quarter
 	// frames never paused for 100 ms, so `early` is the whole playback and the limit of the lead is
 	// 1 s: the jump of half a second is taken for a lead and removed until the next Start.
-	it.fails('BUG: a short jump made with Stop and Continue is taken for a lead', async () => {
+	it('a short jump made with Stop and Continue is taken for a lead', async () => {
 		rig = await openRig();
 		const daw = rig.daw({ fullFrames: false });
 		daw.play();
@@ -246,7 +246,7 @@ describe('engine: Alternative Start/Stop', () => {
 
 	// Users of Cubase see a full frame at every movement of the cursor while stopped, and quarter
 	// frames during playback. The option is needed to start the video, but makes it ignore the former.
-	it.fails('BUG: the cursor moved while stopped is not followed', async () => {
+	it('the cursor moved while stopped is not followed', async () => {
 		await openAlternative();
 		rig.send(fullFrame(20));
 		await rig.run(500);
@@ -255,7 +255,7 @@ describe('engine: Alternative Start/Stop', () => {
 
 	// A playback that ended with the last of the 8 pieces (one in eight) is continued by the first
 	// piece of the next one: for 60 ms the old timecode is still good, and the video plays there.
-	it.fails('BUG: a new playback can begin from the place of the old one', async () => {
+	it('a new playback can begin from the place of the old one', async () => {
 		await openAlternative();
 		const start = performance.now();
 		for (let n = 0; n < 240; n++) rig.send(quarterFrame(60 * 120 + n), start + n / 0.12);
@@ -273,7 +273,7 @@ describe('engine: Alternative Start/Stop', () => {
 
 	// The option left on with a DAW that does send Stop, followed by the quarter frames that were
 	// already on their way: the first of them starts the video again for 150 ms.
-	it.fails('BUG: quarter frames just after a Stop start the video again', async () => {
+	it('quarter frames just after a Stop start the video again', async () => {
 		await openAlternative();
 		const start = performance.now();
 		for (let n = 0; n < 242; n++) rig.send(quarterFrame(n), start + n / 0.12);
@@ -287,7 +287,7 @@ describe('engine: Alternative Start/Stop', () => {
 
 	// Rewind or shuttle: quarter frames in reverse order, as the standard provides. They are never
 	// in sequence, so they say no position, but they keep the playback alive: forwards.
-	it.fails('BUG: during a rewind the video plays forwards', async () => {
+	it('during a rewind the video plays forwards', async () => {
 		await openAlternative();
 		const start = performance.now();
 		const turn = 32 * 120;
@@ -300,7 +300,7 @@ describe('engine: Alternative Start/Stop', () => {
 	// A DAW that loops without full frames (or with the option on, where they are ignored), on a loop
 	// of a whole number of timecodes: the sequence of pieces goes on, and the few milliseconds lost
 	// at each loop look like a slower rate. 30 becomes 29.97.
-	it.fails('BUG: loops without interruption are learned as another frame rate', () => {
+	it('loops without interruption are learned as another frame rate', () => {
 		const detector = new FormatDetector();
 		const seen = new Set<string>();
 		for (let n = 0; n < 60 * 120; n++) {
@@ -340,7 +340,7 @@ describe('engine: MIDI clock', () => {
 	// Ableton Live, Ardour, and Cubase and Reason by default, send no clock while stopped. The
 	// tempo is changed, then Play from bar 33: at Start the estimator is still "locked" on the tempo
 	// of the last playback, so the Song Position Pointer is converted with that one, and forgotten.
-	it.fails('BUG: a tempo changed while the clock is stopped puts the video elsewhere', async () => {
+	it('a tempo changed while the clock is stopped puts the video elsewhere', async () => {
 		rig = await openRig({ spp: true });
 		const daw = rig.daw({ bpm: 120, clockWhileStopped: false });
 		daw.play();
@@ -356,10 +356,10 @@ describe('engine: MIDI clock', () => {
 
 	// Bitwig and others whose clock never stops: Play within a beat from the change of tempo (12.8 s
 	// off), or within 8 s if the change is below 1%, that the estimator averages with the old tempo.
-	it.fails.each([
+	it.each([
 		[100, 300],
 		[121, 2000]
-	])('BUG: tempo changed from 120 to %i, then Play after %i ms', async (bpm, wait) => {
+	])('tempo changed from 120 to %i, then Play after %i ms', async (bpm, wait) => {
 		rig = await openRig({ spp: true });
 		const daw = rig.daw({ bpm: 120 });
 		await rig.run(10000);
@@ -367,6 +367,28 @@ describe('engine: MIDI clock', () => {
 		daw.locate((512 * 15) / bpm);
 		await rig.run(wait);
 		daw.play();
+		await rig.run(20000);
+		expect(Math.abs(error(daw))).toBeLessThan(0.04);
+	});
+
+	// Far from the start, the same pointer read at another tempo is many seconds away.
+	it.each([
+		[90, 1000],
+		[121, 3000],
+		[120.6, 6000],
+		[120.2, 5000],
+		[119.5, 4000],
+		[120.3, 12000],
+		[121, 9000],
+		[90, 20000]
+	])('a tempo changed to %f during playback, after %i ms, moves nothing', async (bpm, wait) => {
+		rig = await openRig({ spp: true });
+		const daw = rig.daw({ bpm: 120 });
+		await rig.run(10000);
+		daw.locate(1000);
+		daw.play();
+		await rig.run(wait);
+		daw.options.bpm = bpm;
 		await rig.run(20000);
 		expect(Math.abs(error(daw))).toBeLessThan(0.04);
 	});
