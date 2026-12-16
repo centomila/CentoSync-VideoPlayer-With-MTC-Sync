@@ -132,3 +132,11 @@ test('screen readers: the theme menu and the sync mode have a name', async ({ pa
 	await expect(page.getByRole('combobox', { name: 'Theme' })).toBeVisible();
 	await expect(page.getByRole('radiogroup', { name: 'Sync Mode' })).toBeVisible();
 });
+
+test('sidebar: hiding it with H does not lose the focus', async ({ page }) => {
+	await openApp(page);
+	await page.getByRole('button', { name: 'Save', exact: true }).focus();
+	await page.keyboard.press('h');
+	await expect(page.locator('aside')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Show sidebar (H)' })).toBeFocused();
+});
