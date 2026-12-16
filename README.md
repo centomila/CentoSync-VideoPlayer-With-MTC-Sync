@@ -7,7 +7,7 @@ CentoSync has been tested with:
 - Bitwig Studio 5.2 and 6.1
   - MTC
   - SPP
-- Reason Studio 12
+- Reason Studio 12 and 14
   - SPP
 - FL Studio 2024
   - MTC with CentoSync's Alternative Start/Stop checkbox enabled
@@ -51,6 +51,7 @@ Have fun!
 
 - CentoSync doesn't work on mobile devices. Only desktop browsers are supported.
 - In SPP Mode, synchronization is limited to the first 1024 bars (approximately 30 minutes at 120 BPM). This is due to a limitation in the MIDI protocol.
+- In SPP Mode, if the tempo changes during the song, the position is right only when playback starts from the beginning. MTC doesn't have this limit.
 
 ## Technologies Used
 

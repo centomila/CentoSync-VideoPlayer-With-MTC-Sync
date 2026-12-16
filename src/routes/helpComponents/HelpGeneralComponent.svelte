@@ -229,8 +229,8 @@
 			</p>
 
 			<p>
-				In SPP mode, the time will reset to 0 if playback starts after bar 1024. This corresponds to
-				34:08.000 at 120 BPM.
+				In SPP mode, the position is wrong if playback starts after bar 1024 (in 4/4), that is
+				34:08.000 at 120 BPM: depending on the DAW, the time restarts from 0 or stays at bar 1024.
 			</p>
 
 			<p>
@@ -238,7 +238,13 @@
 				duration.
 			</p>
 
-			<p>This limitation is due to the MIDI standard.</p>
+			<p>
+				SPP counts the notes, not the time. If the tempo changes during the song, start the playback
+				from the beginning, or use MTC: from any other point, {$appName} can't know the tempo of what
+				comes before.
+			</p>
+
+			<p>These limitations are due to the MIDI standard.</p>
 		</div>
 	</section>
 

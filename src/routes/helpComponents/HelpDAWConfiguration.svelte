@@ -137,8 +137,40 @@
 			<svelte:fragment slot="content">
 				<h3 class="h3 font-bold">Reason Studio</h3>
 				<h4 class="h4 font-bold">Song Position Pointer (SPP Mode)</h4>
+				<p>Reason Studio doesn't send MTC: in {$appName}, set <b>Sync Mode</b> to <b>SPP</b>.</p>
+				<p>
+					Go to <b>Settings</b> > <b>Sync</b> (<b>Preferences</b> > <b>Sync</b> in Reason 12). In
+					the section <b>MIDI Clock Sync Out</b>:
+				</p>
+				<ul class="list-inside list-disc space-y-2">
+					<li>
+						Select the MIDI port for <b>{$appName}</b> as <b>Sync Output Port</b>
+					</li>
+					<li>Enable <b>Send MIDI Clock while Sequencer is Stopped</b></li>
+					<li>Enable <b>Send Song Position Pointer</b></li>
+					<li>Enable <b>Send Stop/Continue when Repositioning</b></li>
+				</ul>
 
 				<LightBoxCustom imgSrc="./Reason-Help-SPP.png" imgAlt="Reason Studio - SPP Mode" />
+
+				<p>
+					Then enable <b>Send Clock</b> in the Transport Panel, or in the <b>Options</b> menu: without
+					it, Reason sends nothing.
+				</p>
+
+				<LightBoxCustom
+					imgSrc="./Reason-Help-SPP-Send-Clock.png"
+					imgAlt="Reason Studio - Send Clock in the Transport Panel"
+				/>
+
+				<div class="blockquote space-y-2">
+					<p><strong class="text-warning-600-300-token">NOTE:</strong></p>
+					<p>
+						Loops are followed. If you use <b>Rewind</b> or <b>Fast Forward</b> during playback, the video
+						can be up to a 16th note late, because Reason rounds the position that it sends: stop and
+						play again to realign it.
+					</p>
+				</div>
 			</svelte:fragment>
 		</AccordionItem>
 
