@@ -1,112 +1,67 @@
 <script lang="ts">
-	import {
-		theme,
-		syncModeIsMTC,
-		alternativeMTCStartStop,
-		videoAlwaysSync,
-		videoOffsetMinutes,
-		videoOffsetSeconds,
-		trackPositionComponent,
-		midiTimecodeComponent,
-		elapsedFramesComponent,
-		bpmComponent,
-		selectedMidiInputSPP,
-		selectedMidiInputMTC
-	} from '$lib/stores';
+	import { get, type Writable } from 'svelte/store';
+	import * as stores from '#lib/stores.js';
+	import Icon from '#lib/Icon.svelte';
+	import { faSliders } from '@fortawesome/free-solid-svg-icons/faSliders';
 
-	function saveToLocalStorage(): void {
-		localStorage.setItem('theme', $theme as string);
-		localStorage.setItem('syncModeIsMTC', String($syncModeIsMTC));
-		localStorage.setItem('alternativeMTCStartStop', String($alternativeMTCStartStop));
-		localStorage.setItem('videoAlwaysSync', String($videoAlwaysSync));
-		localStorage.setItem('videoOffsetMinutes', String($videoOffsetMinutes));
-		localStorage.setItem('videoOffsetSeconds', String($videoOffsetSeconds));
-		localStorage.setItem('trackPositionComponent', String($trackPositionComponent));
-		localStorage.setItem('midiTimecodeComponent', String($midiTimecodeComponent));
-		localStorage.setItem('elapsedFramesComponent', String($elapsedFramesComponent));
-		localStorage.setItem('bpmComponent', String($bpmComponent));
-		localStorage.setItem('selectedMidiInputSPP', $selectedMidiInputSPP as string);
-		localStorage.setItem('selectedMidiInputMTC', $selectedMidiInputMTC as string);
+	const booleans: Record<string, Writable<boolean>> = {
+		syncModeIsMTC: stores.syncModeIsMTC,
+		alternativeMTCStartStop: stores.alternativeMTCStartStop,
+		videoAlwaysSync: stores.videoAlwaysSync,
+		trackPositionComponent: stores.trackPositionComponent,
+		midiTimecodeComponent: stores.midiTimecodeComponent,
+		elapsedFramesComponent: stores.elapsedFramesComponent,
+		bpmComponent: stores.bpmComponent
+	};
+	const numbers: Record<string, Writable<number | null>> = {
+		videoOffsetMinutes: stores.videoOffsetMinutes,
+		videoOffsetSeconds: stores.videoOffsetSeconds
+	};
+	const strings: Record<string, Writable<string>> = {
+		theme: stores.theme,
+		selectedMidiInputSPP: stores.selectedMidiInputSPP,
+		selectedMidiInputMTC: stores.selectedMidiInputMTC
+	};
+
+	function save() {
+		for (const [key, store] of Object.entries({ ...booleans, ...numbers, ...strings })) {
+			localStorage.setItem(key, String(get(store as Writable<unknown>) ?? 0));
+		}
 	}
 
-	function loadFromLocalStorage() {
-		// use the selectedTheme variable here
-		const themeValue = localStorage.getItem('theme');
-		if (themeValue) {
-			$theme = themeValue;
+	function load() {
+		// Ports first: the BPM widget is switched off while the clock port is disabled.
+		for (const [key, store] of Object.entries(strings)) {
+			const value = localStorage.getItem(key);
+			if (value) store.set(value);
 		}
-
-		const syncModeIsMTCValue = localStorage.getItem('syncModeIsMTC');
-		if (syncModeIsMTCValue) {
-			$syncModeIsMTC = syncModeIsMTCValue === 'true';
+		for (const [key, store] of Object.entries(numbers)) {
+			const value = parseFloat(localStorage.getItem(key) ?? '');
+			if (Number.isFinite(value)) store.set(value);
 		}
-
-		const alternativeMTCStartStopValue = localStorage.getItem('alternativeMTCStartStop');
-		if (alternativeMTCStartStopValue) {
-			$alternativeMTCStartStop = alternativeMTCStartStopValue === 'true';
-		}
-
-		const videoAlwaysSyncValue = localStorage.getItem('videoAlwaysSync');
-		if (videoAlwaysSyncValue) {
-			$videoAlwaysSync = videoAlwaysSyncValue === 'true';
-		}
-
-		const videoOffsetMinutesValue = localStorage.getItem('videoOffsetMinutes');
-		if (videoOffsetMinutesValue) {
-			$videoOffsetMinutes = parseInt(videoOffsetMinutesValue, 10);
-		}
-
-		const videoOffsetSecondsValue = localStorage.getItem('videoOffsetSeconds');
-		if (videoOffsetSecondsValue) {
-			$videoOffsetSeconds = parseInt(videoOffsetSecondsValue, 10);
-		}
-
-		const trackPositionComponentValue = localStorage.getItem('trackPositionComponent');
-		if (trackPositionComponentValue) {
-			$trackPositionComponent = trackPositionComponentValue === 'true';
-		}
-
-		const midiTimecodeComponentValue = localStorage.getItem('midiTimecodeComponent');
-		if (midiTimecodeComponentValue) {
-			$midiTimecodeComponent = midiTimecodeComponentValue === 'true';
-		}
-
-		const elapsedFramesComponentValue = localStorage.getItem('elapsedFramesComponent');
-		if (elapsedFramesComponentValue) {
-			$elapsedFramesComponent = elapsedFramesComponentValue === 'true';
-		}
-
-		const bpmComponentValue = localStorage.getItem('bpmComponent');
-		if (bpmComponentValue) {
-			$bpmComponent = bpmComponentValue === 'true';
-		}
-
-		const selectedMidiInputSPPValue = localStorage.getItem('selectedMidiInputSPP');
-		if (selectedMidiInputSPPValue) {
-			$selectedMidiInputSPP = selectedMidiInputSPPValue as string;
-		}
-
-		const selectedMidiInputMTCValue = localStorage.getItem('selectedMidiInputMTC');
-		if (selectedMidiInputMTCValue) {
-			$selectedMidiInputMTC = selectedMidiInputMTCValue as string;
+		for (const [key, store] of Object.entries(booleans)) {
+			const value = localStorage.getItem(key);
+			if (value) store.set(value === 'true');
 		}
 	}
 </script>
 
 <div class="flex w-full items-center">
-	<div>
-		<i class="fa-solid fa-sliders text-token pr-4" />
-	</div>
+	<Icon icon={faSliders} class="text-token mr-4" />
 	<div class="flex w-full items-center justify-between space-x-2">
 		<button
 			class="variant-filled-primary btn max-h-8 w-1/2 font-bold hover:variant-filled-secondary"
-			on:click={saveToLocalStorage}
-			title="Save configuration"><span class="text-xs">Save</span></button
+			onclick={save}
+			title="Save configuration"
 		>
+			<span class="text-xs">Save</span>
+		</button>
 		<button
 			class="variant-filled-primary btn max-h-8 w-1/2 font-bold hover:variant-filled-secondary"
-			on:click={loadFromLocalStorage}
-			title="Load configuration"><span class="text-xs">Load</span></button
+			onclick={load}
+			title="Load configuration"
 		>
+			<span class="text-xs">Load</span>
+		</button>
 	</div>
 </div>

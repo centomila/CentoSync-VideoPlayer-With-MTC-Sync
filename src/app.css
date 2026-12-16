@@ -1,15 +1,14 @@
 @import 'tailwindcss/base';
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
-@import '../node_modules/video.js/dist/video-js.css';
+@import 'video.js/dist/video-js.css';
 
-#drop-zone {
-	transition: all 0.3s ease;
+body {
+	transition: opacity 0.3s ease;
 }
 
-#drop-zone.dragover {
-	filter: opacity(0.5);
-	z-index: 9999999;
+body.dragover {
+	opacity: 0.5;
 }
 
 /* Make the video relative, instead of absolute, so that
@@ -44,11 +43,3 @@ video.vjs-tech {
 .video-js .vjs-remaining-time {
 	display: none;
 }
-
-/* #video-container {
-	    --tw-shadow: 0 0 50px -12px rgb(0 0 0 / 0.25);
-    --tw-shadow-colored: 0 0 50px -12px var(--tw-shadow-color);
-    box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
-	    --tw-shadow-color: #030712;
-    --tw-shadow: var(--tw-shadow-colored);
-} */

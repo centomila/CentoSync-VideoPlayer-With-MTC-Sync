@@ -1,22 +1,9 @@
 <script lang="ts">
-	import { mtcData, sppData, syncModeIsMTC } from '$lib/stores';
+	import { mtcData, sppData, syncModeIsMTC } from '#lib/stores.js';
 
-	let hoursFormatted: unknown;
-	let minutesFormatted: unknown;
-	let secondsFormatted: unknown;
-	let millisecondsFormatted: unknown;
+	const pad = (value: number, length: number) => String(value).padStart(length, '0');
 
-	$: if ($syncModeIsMTC) {
-		hoursFormatted = $mtcData.hours < 10 ? '0' + $mtcData.hours : $mtcData.hours;
-		minutesFormatted = $mtcData.minutes < 10 ? '0' + $mtcData.minutes : $mtcData.minutes;
-		secondsFormatted = $mtcData.seconds < 10 ? '0' + $mtcData.seconds : $mtcData.seconds;
-		millisecondsFormatted = $mtcData.milliseconds.toString().split('.')[0].padStart(3, '0');
-	} else {
-		hoursFormatted = $sppData.hours.toString().split('.')[0].padStart(2, '0');
-		minutesFormatted = $sppData.minutes.toString().split('.')[0].padStart(2, '0');
-		secondsFormatted = $sppData.seconds.toString().split('.')[0].padStart(2, '0');
-		millisecondsFormatted = $sppData.milliseconds.toString().split('.')[0].padStart(3, '0');
-	}
+	$: data = $syncModeIsMTC ? $mtcData : $sppData;
 </script>
 
 <div class="px-4">
@@ -31,19 +18,19 @@
 		<div class="text-center font-mono font-light text-primary-500">MS</div>
 
 		<div class="text-center font-mono font-light lg:text-2xl">
-			{hoursFormatted}
+			{pad(data.hours, 2)}
 		</div>
 		<div class="text-center font-extralight text-gray-500 lg:text-2xl">:</div>
 		<div class="text-center font-mono font-light lg:text-2xl">
-			{minutesFormatted}
+			{pad(data.minutes, 2)}
 		</div>
 		<div class="text-center font-extralight text-gray-500 lg:text-2xl">:</div>
 		<div class="text-center font-mono font-light lg:text-2xl">
-			{secondsFormatted}
+			{pad(data.seconds, 2)}
 		</div>
 		<div class="text-center font-extralight text-gray-500 lg:text-2xl">.</div>
 		<div class="text-center font-mono font-light lg:text-2xl">
-			{millisecondsFormatted}
+			{pad(data.milliseconds, 3)}
 		</div>
 	</div>
 </div>

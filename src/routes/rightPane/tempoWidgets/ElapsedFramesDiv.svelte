@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { mtcData } from '../../../lib/stores';
-
-	$: ({ elapsedFrames: mtcElapsedFrames } = $mtcData);
+	import { mtcData } from '#lib/stores.js';
 </script>
 
 <div class="px-4">
@@ -11,7 +9,7 @@
 			Elapsed Frames
 		</div>
 		<div id="elapsedFrames" class="text-center font-mono font-light lg:text-2xl">
-			{mtcElapsedFrames}
+			{$mtcData.elapsedFrames}
 		</div>
 	</div>
 </div>

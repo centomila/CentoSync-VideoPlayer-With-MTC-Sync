@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { appName } from '$lib/stores';
+	import { appName } from '#lib/stores.js';
 	import { TableOfContents, tocCrawler } from '@skeletonlabs/skeleton';
 </script>
 
@@ -39,33 +39,21 @@
 	</p>
 	<ul class="list-inside">
 		<li class="mb-8 list-item border-b border-surface-300 pb-8">
-			<h4 class="h4">WebMidi.js</h4>
-			<br />
-			Website:
-			<a href="https://webmidijs.org/" target="_blank" class="anchor">https://webmidijs.org/</a>
-			<br />
-			<p>
-				License: <a
-					href="https://www.apache.org/licenses/LICENSE-2.0"
-					target="_blank"
-					class="anchor">Apache License 2.0</a
-				>
-			</p>
-		</li>
-		<li class="mb-8 list-item border-b border-surface-300 pb-8">
 			<h4 class="h4">MediaInfo.js</h4>
 			<br />
 			Website:
-			<a href="https://mediainfo.js.org/" target="_blank" class="anchor"
-				>https://mediainfo.js.org/</a
-			>
+			<a href="https://mediainfo.js.org/" target="_blank" class="anchor">
+				https://mediainfo.js.org/
+			</a>
 			<br />
 			<p>
 				License: <a
 					href="https://opensource.org/licenses/BSD-2-Clause"
 					target="_blank"
-					class="anchor">BSD 2-Clause License</a
+					class="anchor"
 				>
+					BSD 2-Clause License
+				</a>
 			</p>
 		</li>
 		<li class="mb-8 list-item border-b border-surface-300 pb-8">
@@ -78,22 +66,24 @@
 				License: <a
 					href="https://www.apache.org/licenses/LICENSE-2.0"
 					target="_blank"
-					class="anchor">Apache License 2.0</a
+					class="anchor"
 				>
+					Apache License 2.0
+				</a>
 			</p>
 		</li>
 		<li class="mb-8 list-item border-b border-surface-300 pb-8">
 			<h4 class="h4">Skeleton</h4>
 			<br />
 			Website:
-			<a href="https://www.skeleton.dev/" target="_blank" class="anchor"
-				>https://www.skeleton.dev/</a
-			>
+			<a href="https://www.skeleton.dev/" target="_blank" class="anchor">
+				https://www.skeleton.dev/
+			</a>
 			<br />
 			<p>
-				License: <a href="https://opensource.org/licenses/MIT" target="_blank" class="anchor"
-					>MIT License</a
-				>
+				License: <a href="https://opensource.org/licenses/MIT" target="_blank" class="anchor">
+					MIT License
+				</a>
 			</p>
 		</li>
 		<li class="mb-8 list-item border-b border-surface-300 pb-8">
@@ -102,9 +92,9 @@
 			Website: <a href="https://svelte.dev/" target="_blank" class="anchor">https://svelte.dev/</a>
 			<br />
 			<p>
-				License: <a href="https://opensource.org/licenses/MIT" target="_blank" class="anchor"
-					>MIT License</a
-				>
+				License: <a href="https://opensource.org/licenses/MIT" target="_blank" class="anchor">
+					MIT License
+				</a>
 			</p>
 		</li>
 		<li class="mb-8 list-item border-b border-surface-300 pb-8">
@@ -114,9 +104,9 @@
 			<a href="https://kit.svelte.dev/" target="_blank" class="anchor">https://kit.svelte.dev/</a>
 			<br />
 			<p>
-				License: <a href="https://opensource.org/licenses/MIT" target="_blank" class="anchor"
-					>MIT License</a
-				>
+				License: <a href="https://opensource.org/licenses/MIT" target="_blank" class="anchor">
+					MIT License
+				</a>
 			</p>
 		</li>
 		<li class="mb-8 list-item border-b border-surface-300 pb-8">
@@ -126,9 +116,9 @@
 			<a href="https://fontawesome.com/" target="_blank" class="anchor">https://fontawesome.com/</a>
 			<br />
 			<p>
-				License: <a href="https://fontawesome.com/license/free" target="_blank" class="anchor"
-					>CC BY 4.0 License</a
-				>
+				License: <a href="https://fontawesome.com/license/free" target="_blank" class="anchor">
+					CC BY 4.0 License
+				</a>
 			</p>
 		</li>
 	</ul>

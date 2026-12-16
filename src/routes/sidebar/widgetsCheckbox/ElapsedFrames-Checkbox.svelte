@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { elapsedFramesComponent } from '$lib/stores';
+	import { elapsedFramesComponent } from '#lib/stores.js';
 </script>
 
 <!-- Frontend -->

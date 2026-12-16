@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { syncModeIsMTC, alternativeMTCStartStop } from '$lib/stores';
+	import { syncModeIsMTC, alternativeMTCStartStop } from '#lib/stores.js';
 	const titleHover =
 		'If enabled, the video player will start and stop when notice a change in the MTC Timer. This is necessary for DAWs without Start/Stop messages in MTC Mode like FL Studio.';
 </script>
@@ -16,8 +16,7 @@
 			title={titleHover}
 			class="checkbox mr-4"
 			type="checkbox"
-			checked={$alternativeMTCStartStop}
-			on:change={() => ($alternativeMTCStartStop = !$alternativeMTCStartStop)}
+			bind:checked={$alternativeMTCStartStop}
 		/>
 		<p>Alternative Start/Stop</p>
 	</label>

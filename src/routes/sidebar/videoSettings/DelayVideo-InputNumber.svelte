@@ -1,10 +1,15 @@
 <script lang="ts">
-	import { videoOffsetMinutes, videoOffsetSeconds } from '$lib/stores';
+	import Icon from '#lib/Icon.svelte';
+	import { faMinus } from '@fortawesome/free-solid-svg-icons/faMinus';
+	import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus';
+	import { onDestroy } from 'svelte';
+	import { videoOffsetMinutes, videoOffsetSeconds } from '#lib/stores.js';
 
 	const offsetSecondsTitle = 'Offset the video playback by seconds';
 	const offsetMinutesTitle = 'Offset the video playback by minutes';
 
-	let interval: ReturnType<typeof setInterval>;
+	let interval: ReturnType<typeof setInterval> | undefined;
+	onDestroy(() => clearInterval(interval));
 	const stepSeconds = 0.01;
 	const stepMinutes = 1;
 
@@ -13,11 +18,11 @@
 		function update() {
 			if (unit === 'seconds') {
 				$videoOffsetSeconds = Number(
-					($videoOffsetSeconds + (increment ? stepSeconds : -stepSeconds)).toFixed(2)
+					(($videoOffsetSeconds ?? 0) + (increment ? stepSeconds : -stepSeconds)).toFixed(2)
 				);
 			} else {
 				$videoOffsetMinutes = Number(
-					($videoOffsetMinutes + (increment ? stepMinutes : -stepMinutes)).toFixed(2)
+					(($videoOffsetMinutes ?? 0) + (increment ? stepMinutes : -stepMinutes)).toFixed(2)
 				);
 			}
 		}
@@ -34,9 +39,13 @@
 	<!-- Minutes -->
 	<div class="flex flex-col space-y-2">
 		<div class="flex w-full justify-between">
-			<label class="title text-bold text-left" for="offset-video-minutes" title={offsetMinutesTitle}
-				>Offset Minutes</label
+			<label
+				class="title text-bold text-left"
+				for="offset-video-minutes"
+				title={offsetMinutesTitle}
 			>
+				Offset Minutes
+			</label>
 			<span
 				class="flex items-center gap-1 align-text-bottom font-mono text-xs font-light text-primary-500"
 				title={offsetMinutesTitle}
@@ -51,7 +60,7 @@
 				id="offset-video-minutes"
 				title={offsetMinutesTitle}
 				type="number"
-				step={stepSeconds}
+				step={stepMinutes}
 				bind:value={$videoOffsetMinutes}
 			/>
 
@@ -61,7 +70,7 @@
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>
-				<i class="fa fa-minus"></i>
+				<Icon icon={faMinus} />
 			</button>
 			<button
 				class="variant-filled-primary btn hover:variant-filled-secondary"
@@ -69,7 +78,7 @@
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>
-				<i class="fa fa-plus"></i>
+				<Icon icon={faPlus} />
 			</button>
 		</div>
 	</div>
@@ -78,9 +87,13 @@
 
 	<div class="flex flex-col space-y-2">
 		<div class="flex w-full justify-between">
-			<label class="title text-bold text-left" for="offset-video-seconds" title={offsetSecondsTitle}
-				>Offset Seconds</label
+			<label
+				class="title text-bold text-left"
+				for="offset-video-seconds"
+				title={offsetSecondsTitle}
 			>
+				Offset Seconds
+			</label>
 			<span
 				class="flex items-center gap-1 align-text-bottom font-mono text-xs font-light text-primary-500"
 				title={offsetSecondsTitle}
@@ -103,7 +116,7 @@
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>
-				<i class="fa fa-minus"></i>
+				<Icon icon={faMinus} />
 			</button>
 			<button
 				class="variant-filled-primary btn hover:variant-filled-secondary"
@@ -111,7 +124,7 @@
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>
-				<i class="fa fa-plus"></i>
+				<Icon icon={faPlus} />
 			</button>
 		</div>
 	</div>

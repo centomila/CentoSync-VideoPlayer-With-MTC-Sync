@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { appName } from '$lib/stores';
+	import Icon from '#lib/Icon.svelte';
+	import { faEye } from '@fortawesome/free-solid-svg-icons/faEye';
+	import { appName } from '#lib/stores.js';
 	import ToggleSyncModeIsMtc from '../rightPane/tempoWidgets/ToggleSyncModeIsMTC.svelte';
 	import { Accordion, AccordionItem } from '@skeletonlabs/skeleton';
 	import MidiTimeCodeDiv from '../rightPane/tempoWidgets/MidiTimeCodeDiv.svelte';
@@ -37,8 +39,10 @@
 						On Windows, you can use the free <a
 							href="https://www.tobias-erichsen.de/software/loopmidi.html"
 							target="_blank"
-							class="anchor">loopMIDI by Tobias Erichsen</a
-						>. Here's how to set it up:
+							class="anchor"
+						>
+							loopMIDI by Tobias Erichsen
+						</a>. Here's how to set it up:
 					</p>
 					<ol class="list-inside list-decimal space-y-4">
 						<li>Download and install loopMIDI from the official website.</li>
@@ -55,9 +59,9 @@
 					<p>
 						Note: loopMIDI runs in the background, so you may want to configure it to start
 						automatically with Windows to ensure it's always available. You can enable this
-						behaviour by right clicking the loopMIDI icon in the systray and selecting <i
-							>Autostart loopMIDI</i
-						>
+						behaviour by right clicking the loopMIDI icon in the systray and selecting <i>
+							Autostart loopMIDI
+						</i>
 					</p>
 				</svelte:fragment>
 			</AccordionItem>
@@ -96,9 +100,9 @@
 							Load the virtual MIDI module by running: <code>sudo modprobe snd-virmidi</code>
 						</li>
 						<li>
-							This creates four virtual MIDI ports. You can verify them by running: <code
-								>sudo aconnect -l</code
-							>
+							This creates four virtual MIDI ports. You can verify them by running: <code>
+								sudo aconnect -l
+							</code>
 						</li>
 						<li>Look for entries like "Virtual Raw MIDI (16)" in the output.</li>
 						<li>These virtual ports can now be used in your DAW and the web app.</li>
@@ -251,19 +255,19 @@
 			<li class="list-item">
 				Load the video you want to see synced with your DAW. You can do this in three different
 				ways:
-				<span class="ml-1 block">- <i>Drag And Drop</i>a video file into the window </span>
-				<span class="my-2block">OR...</span>
-				<span class="ml-1 block"
-					>- Click the LOAD A VIDEO button. A select file dialog will appear.</span
-				>
+				<span class="ml-1 block">- <i>Drag And Drop</i> a video file into the window </span>
+				<span class="my-2 block">OR...</span>
+				<span class="ml-1 block">
+					- Click the LOAD A VIDEO button. A select file dialog will appear.
+				</span>
 				<div class="my-4 flex border border-primary-600 p-4 text-center">
 					<SelectVideoFile />
 				</div>
 				<span class="my-2 block">OR...</span>
-				<span class="ml-1 block"
-					>- Press the <kbd class="kbd">L</kbd> key on your keyboard while the browser is in focus. A
-					select file dialog will appear</span
-				>
+				<span class="ml-1 block">
+					- Press the <kbd class="kbd">L</kbd> key on your keyboard while the browser is in focus. A select
+					file dialog will appear
+				</span>
 			</li>
 			<li class="list-item">Start playback in your DAW ▶️</li>
 			<li class="list-item">
@@ -288,18 +292,18 @@
 				<li>
 					{$appName} use <i>Video.js</i> for video playback. See their websites for more
 					informations about the supported formats:
-					<a target="_blank" class="anchor" href="https://videojs.com/html5-video-support/"
-						>https://videojs.com/html5-video-support/</a
-					>
+					<a target="_blank" class="anchor" href="https://videojs.com/html5-video-support/">
+						https://videojs.com/html5-video-support/
+					</a>
 				</li>
 			</ul>
 		</div>
 
 		<h5 class="h5 pt-4 font-bold">Hiding the sidebar</h5>
 		<p>
-			The sidebar can be hidden by clicking the <kbd class="kbd"
-				>HIDE SIDEBAR <i class="fa fa-eye" /></kbd
-			> button on the top
+			The sidebar can be hidden by clicking the <kbd class="kbd">
+				HIDE SIDEBAR <Icon icon={faEye} />
+			</kbd> button on the top
 		</p>
 		<p>
 			The sidebar can also be hidden by pressing the key <kbd class="kbd">H</kbd>. Press

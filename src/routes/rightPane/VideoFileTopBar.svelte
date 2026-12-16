@@ -1,95 +1,52 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import videojs from 'video.js';
-	import type Player from 'video.js/dist/types/player';
-	import { loadedFiles } from '$lib/stores';
-
+	import { mediaInfoView, sidebarIsVisible } from '#lib/stores.js';
+	import { isShortcut, loadVideo } from '#lib/videoFile.js';
+	import Icon from '#lib/Icon.svelte';
+	import { faCircleInfo } from '@fortawesome/free-solid-svg-icons/faCircleInfo';
+	import { faInfo } from '@fortawesome/free-solid-svg-icons/faInfo';
 	import SelectVideoFile from '../sidebar/LoadVideoFileInput.svelte';
-	import { videoPlayerStore } from '$lib/videoPlayerStore';
-	import { mediaInfoView } from '$lib/stores';
 	import SidebarToggle from '../sidebar/SidebarToggle.svelte';
 
-	let player: Player | null = null;
-	let videoElement: HTMLVideoElement;
+	let picker: ReturnType<typeof SelectVideoFile>;
+	/** dragenter and dragleave are fired for every element crossed: count them. */
+	let dragDepth = $state(0);
 
-	function updatePlayer() {
-		if (!player && $loadedFiles.files?.[0]) {
-			initializePlayer();
-			const videoContainer = document.getElementById('video-container');
-			videoContainer?.classList.remove('hidden');
-		}
-
-		if (player && $loadedFiles.files?.[0]) {
-			player.src({
-				src: URL.createObjectURL($loadedFiles.files[0]),
-				type: $loadedFiles.files[0].type
-			});
-			player?.show();
-			console.log($loadedFiles.files[0].type);
-		}
+	function onKeydown(event: KeyboardEvent) {
+		if (isShortcut(event, 'l')) picker.open();
+		else if (isShortcut(event, 'h')) $sidebarIsVisible = !$sidebarIsVisible;
 	}
 
-	// eslint-disable-next-line
-	$: $loadedFiles, updatePlayer();
-
-	function initializePlayer() {
-		if (videoElement && !player) {
-			player = videojs(videoElement, {
-				autoSetup: true,
-				enableSmoothSeeking: true,
-				fill: true,
-				responsive: true,
-				controls: true,
-				muted: true,
-				inactivityTimeout: 0,
-				sources: [
-					{
-						src: $loadedFiles.files?.[0] ? URL.createObjectURL($loadedFiles.files[0]) : '',
-						type: $loadedFiles.files?.[0]?.type
-					}
-				]
-			});
-			videoPlayerStore.setPlayer(player);
-		}
+	function onDrop(event: DragEvent) {
+		event.preventDefault();
+		dragDepth = 0;
+		loadVideo(event.dataTransfer?.files);
 	}
 
-	onDestroy(() => {
-		if (player && typeof player.dispose === 'function') {
-			player.dispose();
-			player = null;
-			videoPlayerStore.setPlayer(null);
-		}
-	});
-
-	onMount(() => {
-		updatePlayer();
+	$effect(() => {
+		document.body.classList.toggle('dragover', dragDepth > 0);
 	});
 </script>
+
+<svelte:window
+	onkeydown={onKeydown}
+	ondragenter={() => dragDepth++}
+	ondragleave={() => (dragDepth = Math.max(0, dragDepth - 1))}
+	ondragover={(event) => event.preventDefault()}
+	ondrop={onDrop}
+/>
 
 <div class="border-surface-300-600-token z-10 flex w-full items-center">
 	<div id="hideSidebarBtn">
 		<SidebarToggle />
 	</div>
-	<SelectVideoFile />
+	<SelectVideoFile bind:this={picker} />
 	<button
-		on:click={() => ($mediaInfoView = !$mediaInfoView)}
-		class="
-	        min-w-16
-	        cursor-pointer
-	        rounded-none
-	        border-0
-	        px-6
-	        py-4
-	        shadow-2xl
-	{$mediaInfoView
+		onclick={() => ($mediaInfoView = !$mediaInfoView)}
+		class="min-w-16 cursor-pointer rounded-none border-0 px-6 py-4 shadow-2xl transition-all duration-300 hover:opacity-100 {$mediaInfoView
 			? 'variant-filled-primary opacity-100 hover:variant-filled-secondary'
-			: 'variant-glass-surface opacity-50 hover:variant-filled-primary'}
-			
-			transition-all
-			duration-300
-			hover:opacity-100"
+			: 'variant-glass-surface opacity-50 hover:variant-filled-primary'}"
 		title={$mediaInfoView ? 'Hide Video File Detailed Info' : 'Show Video File Detailed Info'}
 	>
-		{#if $mediaInfoView}<i class="fas fa-info-circle" />{:else}<i class="fas fa-info" />{/if}
+		<Icon icon={$mediaInfoView ? faCircleInfo : faInfo} />
 	</button>
 </div>

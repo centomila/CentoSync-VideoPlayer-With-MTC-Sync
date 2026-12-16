@@ -1,26 +1,12 @@
 <script lang="ts">
-	import { bpmComponent, selectedMidiInputSPP } from '$lib/stores';
+	import { bpmComponent, selectedMidiInputSPP } from '#lib/stores.js';
 
-	// eslint-disable-next-line
-	$: $bpmComponent;
-
-	// eslint-disable-next-line
-	$: $selectedMidiInputSPP === 'DISABLED' ? ($bpmComponent = false) : $bpmComponent;
+	$: disabled = $selectedMidiInputSPP === 'DISABLED';
+	$: if (disabled) $bpmComponent = false;
 </script>
 
 <!-- Frontend -->
-<label
-	class="flex
-	items-center
-	{$selectedMidiInputSPP === 'DISABLED' ? 'text-gray-500' : ''}
-	cursor-{$selectedMidiInputSPP === 'DISABLED' ? 'not-allowed' : 'pointer'}"
->
-	<input
-		class="checkbox mr-4"
-		type="checkbox"
-		checked={$bpmComponent}
-		on:change={() => ($bpmComponent = !$bpmComponent)}
-		disabled={$selectedMidiInputSPP === 'DISABLED'}
-	/>
+<label class="flex items-center {disabled ? 'cursor-not-allowed text-gray-500' : 'cursor-pointer'}">
+	<input class="checkbox mr-4" type="checkbox" bind:checked={$bpmComponent} {disabled} />
 	<p>Clock (BPM)</p>
 </label>

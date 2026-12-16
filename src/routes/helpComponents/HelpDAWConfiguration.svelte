@@ -1,8 +1,10 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
+	import { faCircle } from '@fortawesome/free-solid-svg-icons/faCircle';
 	import LightBoxCustom from '../LightBoxCustom.svelte';
 	import { Accordion, AccordionItem } from '@skeletonlabs/skeleton';
 
-	import { appName } from '$lib/stores';
+	import { appName } from '#lib/stores.js';
 	import { TableOfContents, tocCrawler } from '@skeletonlabs/skeleton';
 </script>
 
@@ -17,9 +19,9 @@
 
 	<p class="text-left">
 		Check
-		<a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" class="anchor"
-			>developer.mozilla.org</a
-		> for more details.
+		<a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" class="anchor">
+			developer.mozilla.org
+		</a> for more details.
 	</p>
 
 	<Accordion>
@@ -27,10 +29,12 @@
 			class="border-surface-300-600-token border-b"
 			hover="hover:bg-surface-500 hover:text-primary-500"
 		>
-			<svelte:fragment slot="lead"><i class="fa fa-circle w-4 text-center" /></svelte:fragment>
-			<svelte:fragment slot="summary"
-				><span class="font-semibold">Bitwig Studio</span></svelte:fragment
-			>
+			<svelte:fragment slot="lead">
+				<Icon icon={faCircle} class="w-4 text-center" />
+			</svelte:fragment>
+			<svelte:fragment slot="summary">
+				<span class="font-semibold">Bitwig Studio</span>
+			</svelte:fragment>
 			<svelte:fragment slot="content">
 				<h3 class="h3 font-bold">Bitwig Studio</h3>
 				<h4 class="h4 font-bold">MIDI Time Code (MTC)</h4>
@@ -79,7 +83,9 @@
 			class="border-surface-300-600-token border-b"
 			hover="hover:bg-surface-500 hover:text-primary-500"
 		>
-			<svelte:fragment slot="lead"><i class="fa fa-circle w-4 text-center" /></svelte:fragment>
+			<svelte:fragment slot="lead">
+				<Icon icon={faCircle} class="w-4 text-center" />
+			</svelte:fragment>
 			<svelte:fragment slot="summary"><span class="font-semibold">FL Studio</span></svelte:fragment>
 			<svelte:fragment slot="content">
 				<h3 class="h3 font-bold">FL Studio</h3>
@@ -116,10 +122,12 @@
 			class="border-surface-300-600-token border-b"
 			hover="hover:bg-surface-500 hover:text-primary-500"
 		>
-			<svelte:fragment slot="lead"><i class="fa fa-circle w-4 text-center" /></svelte:fragment>
-			<svelte:fragment slot="summary"
-				><span class="font-semibold">Reason Studio</span></svelte:fragment
-			>
+			<svelte:fragment slot="lead">
+				<Icon icon={faCircle} class="w-4 text-center" />
+			</svelte:fragment>
+			<svelte:fragment slot="summary">
+				<span class="font-semibold">Reason Studio</span>
+			</svelte:fragment>
 			<svelte:fragment slot="content">
 				<h3 class="h3 font-bold">Reason Studio</h3>
 				<h4 class="h4 font-bold">Song Position Pointer (SPP Mode)</h4>
@@ -132,10 +140,12 @@
 			class="border-surface-300-600-token border-b"
 			hover="hover:bg-surface-500 hover:text-primary-500"
 		>
-			<svelte:fragment slot="lead"><i class="fa fa-circle w-4 text-center" /></svelte:fragment>
-			<svelte:fragment slot="summary"
-				><span class="font-semibold">NI Maschine 2</span></svelte:fragment
-			>
+			<svelte:fragment slot="lead">
+				<Icon icon={faCircle} class="w-4 text-center" />
+			</svelte:fragment>
+			<svelte:fragment slot="summary">
+				<span class="font-semibold">NI Maschine 2</span>
+			</svelte:fragment>
 			<svelte:fragment slot="content">
 				<h3 class="h3 font-bold">NI Maschine 2</h3>
 				<h4 class="h4 font-bold">Song Position Pointer (SPP Mode)</h4>
@@ -148,10 +158,12 @@
 			class="border-surface-300-600-token border-b"
 			hover="hover:bg-surface-500 hover:text-primary-500"
 		>
-			<svelte:fragment slot="lead"><i class="fa fa-circle w-4 text-center" /></svelte:fragment>
-			<svelte:fragment slot="summary"
-				><span class="font-semibold">Tracktion Waveform</span></svelte:fragment
-			>
+			<svelte:fragment slot="lead">
+				<Icon icon={faCircle} class="w-4 text-center" />
+			</svelte:fragment>
+			<svelte:fragment slot="summary">
+				<span class="font-semibold">Tracktion Waveform</span>
+			</svelte:fragment>
 			<svelte:fragment slot="content">
 				<h3 class="h3 font-bold">Tracktion Waveform</h3>
 				<h4 class="h4 font-bold">MIDI Time Code (MTC)</h4>
@@ -171,10 +183,12 @@
 			class="border-surface-300-600-token border-b"
 			hover="hover:bg-surface-500 hover:text-primary-500"
 		>
-			<svelte:fragment slot="lead"><i class="fa fa-circle w-4 text-center" /></svelte:fragment>
-			<svelte:fragment slot="summary"
-				><span class="font-semibold">Ableton Live</span></svelte:fragment
-			>
+			<svelte:fragment slot="lead">
+				<Icon icon={faCircle} class="w-4 text-center" />
+			</svelte:fragment>
+			<svelte:fragment slot="summary">
+				<span class="font-semibold">Ableton Live</span>
+			</svelte:fragment>
 			<svelte:fragment slot="content">
 				<h3 class="h3 font-bold">Ableton Live</h3>
 				<h4 class="h4 font-bold">MIDI Time Code (MTC)</h4>
@@ -184,8 +198,9 @@
 				</p>
 				<p>
 					Download <b>LiveMTC</b> from
-					<a href="https://www.showsync.com/tools" class="anchor">https://www.showsync.com/tools</a
-					>. Instructions on installation and use are on the same page.
+					<a href="https://www.showsync.com/tools" class="anchor">
+						https://www.showsync.com/tools
+					</a>. Instructions on installation and use are on the same page.
 				</p>
 
 				<h4 class="h4 font-bold">Song Position Pointer (SPP Mode)</h4>

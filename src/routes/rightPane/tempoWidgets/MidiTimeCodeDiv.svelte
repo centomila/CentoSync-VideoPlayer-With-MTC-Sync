@@ -1,18 +1,7 @@
 <script lang="ts">
-	import { mtcData } from '$lib/stores';
+	import { mtcData } from '#lib/stores.js';
 
-	$: ({
-		hours: mtcHours,
-		minutes: mtcMinutes,
-		seconds: mtcSeconds,
-		frames: mtcFrames,
-		frameRate: mtcFps
-	} = $mtcData);
-
-	$: mtcHoursFormatted = mtcHours < 10 ? '0' + mtcHours : mtcHours;
-	$: mtcMinutesFormatted = mtcMinutes < 10 ? '0' + mtcMinutes : mtcMinutes;
-	$: mtcSecondsFormatted = mtcSeconds < 10 ? '0' + mtcSeconds : mtcSeconds;
-	$: mtcFramesFormatted = mtcFrames < 10 ? '0' + mtcFrames : mtcFrames;
+	const pad = (value: number) => String(value).padStart(2, '0');
 </script>
 
 <div class="px-4">
@@ -26,18 +15,18 @@
 		<div class="text-center font-mono font-light text-primary-500">FPS</div>
 
 		<div class="text-center font-mono lg:text-2xl">
-			{mtcHoursFormatted}
+			{pad($mtcData.hours)}
 		</div>
 		<div class="text-center font-mono lg:text-2xl">
-			{mtcMinutesFormatted}
+			{pad($mtcData.minutes)}
 		</div>
 		<div class="text-center font-mono lg:text-2xl">
-			{mtcSecondsFormatted}
+			{pad($mtcData.seconds)}
 		</div>
 		<div class="col-span-2 text-center font-mono lg:text-2xl"></div>
 		<div class="text-center font-mono lg:text-2xl">
-			{mtcFramesFormatted}
+			{pad($mtcData.frames)}
 		</div>
-		<div class="text-center font-mono lg:text-2xl">{mtcFps}</div>
+		<div class="text-center font-mono lg:text-2xl">{$mtcData.frameRate}</div>
 	</div>
 </div>

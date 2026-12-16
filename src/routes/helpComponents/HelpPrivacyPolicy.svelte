@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { appName } from '$lib/stores';
+	import { appName } from '#lib/stores.js';
 	import { TableOfContents, tocCrawler } from '@skeletonlabs/skeleton';
 </script>
 
@@ -33,7 +33,7 @@
 	</p>
 	<p>
 		<strong>Disclaimer:</strong>
-		{$appName} is not responsible for the content, privacy practices, or security of any third-party
-		websites linked in the help section. Users access these external websites at their own risk.
+		{$appName} is not responsible for the content, privacy practices, or security of any third-party websites
+		linked in the help section. Users access these external websites at their own risk.
 	</p>
 </div>

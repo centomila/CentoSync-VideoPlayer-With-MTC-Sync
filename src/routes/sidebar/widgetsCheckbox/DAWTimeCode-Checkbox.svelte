@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { trackPositionComponent } from '$lib/stores';
+	import { trackPositionComponent } from '#lib/stores.js';
 </script>
 
 <!-- Frontend -->

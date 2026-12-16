@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-
 	const defaultContent = 'Made with ❤️ by &nbsp; <b>Centomila</b>';
 	const contentArray = [
 		'Random reminder to smile 🙂',
@@ -8,16 +6,16 @@
 		'Random reminder to drink water 💧',
 		'Random reminder to take a breath 🌬️',
 
-		'Here\'s a unicorn for you 🦄',
-		'Here\'s a kitten for you 🐈',
-		'Here\'s a fox for you 🦊',
-		'Here\'s a turtle for you 🐢',
-		'Here\'s a dog for you 🐶',
-		'Here\'s a hamster for you 🐹',
-		'Here\'s a panda for you 🐼',
-		'Here\'s a rabbit for you 🐇',
-		'Here\'s a koala for you 🐨',
-		'Here\'s a rainbow for you 🌈',
+		"Here's a unicorn for you 🦄",
+		"Here's a kitten for you 🐈",
+		"Here's a fox for you 🦊",
+		"Here's a turtle for you 🐢",
+		"Here's a dog for you 🐶",
+		"Here's a hamster for you 🐹",
+		"Here's a panda for you 🐼",
+		"Here's a rabbit for you 🐇",
+		"Here's a koala for you 🐨",
+		"Here's a rainbow for you 🌈",
 
 		'Your lucky numbers are 7, 2, 85 🍀',
 		'Your lucky numbers are 29, 9, 56 🍀',
@@ -25,15 +23,15 @@
 
 		'Copyright footers are so fun 🤪',
 		'Footers are like a box of chocolates... 🍫',
-		'You\'ve found a useless Easter egg! 🎉',
-		
-		'I\'ve got your nose! 👃',
-		'You\'re amazing! 💖',
+		"You've found a useless Easter egg! 🎉",
+
+		"I've got your nose! 👃",
+		"You're amazing! 💖",
 		'CentoSync is gluten free! 🍞',
 		'Your pet is looking at you. 🐾',
 		'Hans Zimmer would be proud of you! 🎼',
 		'A group of cats is called a clowder 🐾',
-		
+
 		'Maybe you like &nbsp;<a href="https://centomila.com/music/music-for-annoyed-robots/" target="_blank" class="underline" title="Listen to Music For Annoyed Robots">M.F.A.R.</a>? &nbsp; 🎧',
 		'Maybe you like &nbsp;<a href="https://centomila.com/music/wrong-techno/" target="_blank" class="underline" title="Listen to Wrong Techno">Wrong Techno</a>? &nbsp; 🎧',
 		'Maybe you like &nbsp;<a href="https://centomila.com/music/wrong-techno-vol-2/" target="_blank" class="underline" title="Listen to Wrong Techno, Vol. 2">Wrong Techno, Vol. 2</a>?',
@@ -46,22 +44,16 @@
 		const randomIndex = Math.floor(Math.random() * contentArray.length);
 		displayContent = contentArray[randomIndex];
 	}
-
-	onMount(() => {
-		document.getElementsByTagName('footer')[0].addEventListener('contextmenu', (event) => {
-			event.preventDefault();
-			updateRandomContent();
-		});
-	});
 </script>
 
 <footer
+	on:contextmenu|preventDefault={updateRandomContent}
 	class="bg-surface-200-700-token
 		   m-0
-			py-2
-		   items-center
+			items-center
 		   justify-center
 		   px-1
+		   py-2
 		   text-center
 		   transition-all
 		   duration-300
@@ -76,9 +68,9 @@
 		title="Click to visit Centomila's website"
 		class="
 		
-		justify-center
 		cursor-pointer
 		items-center
+		justify-center
 		px-2
 		text-center
 		text-xs
@@ -86,6 +78,7 @@
 		transition-all
 		duration-300"
 	>
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- only the constants above -->
 		{@html displayContent}
 	</a>
 </footer>

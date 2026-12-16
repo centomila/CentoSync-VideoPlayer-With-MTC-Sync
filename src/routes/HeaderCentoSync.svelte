@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { appVersion } from '$lib/stores';
+	import { appVersion } from '#lib/stores.js';
 </script>
 
 <header
@@ -18,7 +18,6 @@
 			hover:brightness-125
 			hover:filter"
 >
-	<!-- <i class="fa fa-film pr-4" /> -->
 	<div class="flex w-full">
 		<img
 			src="./logo-horizontal.svg"
@@ -45,6 +44,6 @@
 		
 		"
 	>
-		version<br />{$appVersion}</span
-	>
+		version<br />{$appVersion}
+	</span>
 </header>

@@ -1,0 +1,27 @@
+import { videoFile } from './stores.js';
+
+// Browsers leave the type empty for containers they don't know, even when they can play them.
+const VIDEO_EXTENSIONS = /\.(mkv|mov|m4v|mp4|webm|ogv|avi|ts|mts|m2ts|mxf|wmv|flv|mpe?g|3gp)$/i;
+
+export function loadVideo(files: FileList | null | undefined): void {
+	if (!files?.length) return; // Dialog closed, or something else than a file was dropped
+	const file = files[0];
+	if (files.length > 1) {
+		alert('Only one file can be loaded at a time');
+	} else if (!file.type.startsWith('video/') && !VIDEO_EXTENSIONS.test(file.name)) {
+		alert("This isn't a video file!");
+	} else {
+		videoFile.set(file);
+	}
+}
+
+/** Single letter shortcuts must not fire while typing, or with Ctrl+L, Cmd+H… */
+export function isShortcut(event: KeyboardEvent, key: string): boolean {
+	const target = event.target as HTMLElement | null;
+	return (
+		event.key.toLowerCase() === key &&
+		!event.repeat &&
+		!(event.ctrlKey || event.metaKey || event.altKey) &&
+		!target?.closest?.('input:not([type=checkbox], [type=radio]), select, textarea')
+	);
+}

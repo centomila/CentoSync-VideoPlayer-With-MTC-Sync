@@ -9,49 +9,37 @@
 		elapsedFramesComponent,
 		trackPositionComponent,
 		syncModeIsMTC
-	} from '$lib/stores';
+	} from '#lib/stores.js';
 
 	import { fade } from 'svelte/transition';
 
-	$: enabledComponents = [
-		$trackPositionComponent,
-		$bpmComponent,
-		$midiTimecodeComponent,
-		$elapsedFramesComponent
-	].filter(Boolean);
+	const cell =
+		'border-surface-300-600-token flex-auto max-w-md border-r first:border-l-0 last:border-r-0 py-2 lg:px-4';
 
-	$: gridCols = enabledComponents.length;
-	$: divClassess = () => {
-		if (gridCols === 1 || gridCols === 2) {
-			return 'border-surface-300-600-token flex-auto max-w-md border-r first:border-l-0 last:border-r-0 py-2 lg:px-4';
-		} else {
-			return 'border-surface-300-600-token flex-auto max-w-md border-r first:border-l-0 last:border-r-0 py-2 lg:px-4';
-		}
-	};
+	$: visible =
+		$trackPositionComponent ||
+		$bpmComponent ||
+		($syncModeIsMTC && ($midiTimecodeComponent || $elapsedFramesComponent));
 </script>
 
-<div
-	class={gridCols > 0
-		? 'border-surface-300-600-token flex  justify-center border-t'
-		: 'border-surface-300-600-token flex  justify-center'}
->
+<div class="border-surface-300-600-token flex justify-center {visible ? 'border-t' : ''}">
 	{#if $midiTimecodeComponent && $syncModeIsMTC}
-		<div class={divClassess()} transition:fade={{ delay: 0, duration: 150 }}>
+		<div class={cell} transition:fade={{ delay: 0, duration: 150 }}>
 			<MidiTimeCodeDiv />
 		</div>
 	{/if}
 	{#if $elapsedFramesComponent && $syncModeIsMTC}
-		<div class={divClassess()} transition:fade={{ delay: 0, duration: 150 }}>
+		<div class={cell} transition:fade={{ delay: 0, duration: 150 }}>
 			<ElapsedFramesDiv />
 		</div>
 	{/if}
 	{#if $trackPositionComponent}
-		<div class={divClassess()} transition:fade={{ delay: 0, duration: 150 }}>
+		<div class={cell} transition:fade={{ delay: 0, duration: 150 }}>
 			<TrackPositionDiv />
 		</div>
 	{/if}
 	{#if $bpmComponent}
-		<div class={divClassess()} transition:fade={{ delay: 0, duration: 150 }}>
+		<div class={cell} transition:fade={{ delay: 0, duration: 150 }}>
 			<BpmDiv />
 		</div>
 	{/if}

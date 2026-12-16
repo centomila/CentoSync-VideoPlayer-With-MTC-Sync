@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { midiTimecodeComponent } from '$lib/stores';
+	import { midiTimecodeComponent } from '#lib/stores.js';
 </script>
 
 <!-- Frontend -->

@@ -1,52 +1,39 @@
 <script lang="ts">
 	import '../app.css';
-	import '@fortawesome/fontawesome-free/css/all.min.css';
+	import { onMount, type Component, type Snippet } from 'svelte';
 	import { Drawer, getDrawerStore, initializeStores } from '@skeletonlabs/skeleton';
-
-	import HelpGeneralComponent from './helpComponents/HelpGeneralComponent.svelte';
-	import HelpPrivacyPolicy from './helpComponents/HelpPrivacyPolicy.svelte';
-	import HelpLicense from './helpComponents/HelpLicense.svelte';
-	import HelpSupportThisProject from './helpComponents/HelpSupportThisProject.svelte';
-	import HelpDawConfiguration from './helpComponents/HelpDAWConfiguration.svelte';
-
 	import Sidebar from './Sidebar.svelte';
-	import { startWebMidi } from '$lib/webMidiInit';
-	startWebMidi();
+	import { startSync } from '#lib/sync/engine.js';
+
+	let { children }: { children: Snippet } = $props();
 
 	initializeStores();
 	const drawerStore = getDrawerStore();
 
-	function closeDrawerCustom() {
-		const videoPlayer = document.getElementById('my-video');
-		videoPlayer?.classList.remove('-z-40');
-		console.log('closeDrawer');
-	}
+	// The manual is loaded only when it's opened.
+	const pages: Record<string, () => Promise<{ default: Component }>> = {
+		'help-general': () => import('./helpComponents/HelpGeneralComponent.svelte'),
+		'help-privacy-policy': () => import('./helpComponents/HelpPrivacyPolicy.svelte'),
+		'help-license': () => import('./helpComponents/HelpLicense.svelte'),
+		'help-support-this-project': () => import('./helpComponents/HelpSupportThisProject.svelte'),
+		'help-daw-configuration': () => import('./helpComponents/HelpDAWConfiguration.svelte')
+	};
+
+	onMount(startSync);
 </script>
 
-<Drawer on:backdrop={() => closeDrawerCustom()} zIndex="z-50">
-	{#if $drawerStore.id === 'help-general'}
-		<HelpGeneralComponent />
-	{:else if $drawerStore.id === 'help-privacy-policy'}
-		<HelpPrivacyPolicy />
-	{:else if $drawerStore.id === 'help-license'}
-		<HelpLicense />
-	{:else if $drawerStore.id === 'help-support-this-project'}
-		<HelpSupportThisProject />
-	{:else if $drawerStore.id === 'help-daw-configuration'}
-		<HelpDawConfiguration />
-	{:else}
-		<!-- (fallback contents) -->
+<Drawer zIndex="z-50">
+	{#if $drawerStore.id && pages[$drawerStore.id]}
+		{#await pages[$drawerStore.id]() then { default: Page }}
+			<Page />
+		{/await}
 	{/if}
 </Drawer>
 
 <div class="flex min-h-screen">
-	<!-- Sidebar -->
 	<Sidebar />
 
-	<!-- Main content area -->
-
-	<main class="w-full p-0">
-		<slot></slot>
-		<!-- Page content will be injected here -->
+	<main class="w-full min-w-0 p-0">
+		{@render children()}
 	</main>
 </div>

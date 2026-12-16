@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { videoAlwaysSync } from '$lib/stores';
+	import { videoAlwaysSync } from '#lib/stores.js';
 
-	// eslint-disable-next-line
-	$: $videoAlwaysSync;
 	const titleHover =
 		'If enabled, the video player will force synchronization to the last known time even when the playback is paused. Disable this option if you want to manually scrub through the video';
 </script>
@@ -14,12 +12,6 @@
 	cursor-pointer
 	items-center"
 >
-	<input
-		title={titleHover}
-		class="checkbox mr-4"
-		type="checkbox"
-		checked={$videoAlwaysSync}
-		on:change={() => ($videoAlwaysSync = !$videoAlwaysSync)}
-	/>
+	<input title={titleHover} class="checkbox mr-4" type="checkbox" bind:checked={$videoAlwaysSync} />
 	<p>Always Sync</p>
 </label>

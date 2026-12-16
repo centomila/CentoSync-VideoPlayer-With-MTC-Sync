@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { sppData } from '$lib/stores';
+	import { sppData } from '#lib/stores.js';
 
 	$: bpmFormatted = $sppData.bpm ? parseFloat($sppData.bpm.toFixed(2)) : 0;
 </script>

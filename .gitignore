@@ -23,3 +23,7 @@ vite.config.ts.timestamp-*
 # Video
 *.mp4
 *.mkv
+
+# Tests
+test-results
+playwright-report

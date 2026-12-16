@@ -4,7 +4,7 @@ CentoSync is a web application that synchronizes video playback with Digital Aud
 
 CentoSync has been tested with:
 
-- Bitwig Studio 5.2
+- Bitwig Studio 5.2 and 6.1
   - MTC
   - SPP
 - Reason Studio 12
@@ -58,7 +58,7 @@ Have fun!
 - [SvelteKit](https://kit.svelte.dev/)
 - [Vite](https://vite.dev/)
 - [Skeleton](https://www.skeleton.dev/)
-- [WebMidi.js](https://webmidijs.org/)
+- [Web MIDI API](https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API)
 - [Video.js](https://videojs.com/)
 - [MediaInfo](https://mediainfo.js.org/)
 
@@ -85,6 +85,18 @@ Have fun!
 5. Send MTC messages to the selected port
 
 For detailed instructions, please refer to the Help menu within the application.
+
+## Testing
+
+```bash
+npm run check             # types
+npm run lint              # format and lint
+npm run test:unit         # timecode, tempo and clock
+npm run test:integration  # the built app in Google Chrome, following a simulated DAW
+```
+
+`npm run sender` opens a small page that plays the part of a DAW: it sends MTC, MIDI clock and SPP to a
+real (virtual) MIDI port, with any frame rate and tempo.
 
 ## Contributing
 

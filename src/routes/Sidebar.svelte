@@ -1,19 +1,20 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
+	import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
+	import { faVideo } from '@fortawesome/free-solid-svg-icons/faVideo';
+	import { faLayerGroup } from '@fortawesome/free-solid-svg-icons/faLayerGroup';
 	import HeaderCentoSync from './HeaderCentoSync.svelte';
 
 	import SaveLoadProfile from './SaveLoadProfile.svelte';
 
 	import DelayVideoInputNumber from './sidebar/videoSettings/DelayVideo-InputNumber.svelte';
 
-	import { onMount } from 'svelte';
 	import {
-		appName,
-		appVersion,
 		sidebarIsVisible,
 		syncModeIsMTC,
 		selectedMidiInputMTC,
 		selectedMidiInputSPP
-	} from '$lib/stores';
+	} from '#lib/stores.js';
 	import { slide } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
 	import { Accordion, AccordionItem } from '@skeletonlabs/skeleton';
@@ -32,9 +33,7 @@
 
 	import Copyright from './sidebar/Copyright.svelte';
 
-	onMount(() => {
-		document.title = `${$appName} ${$appVersion} - No video loaded`;
-	});
+	$: noPort = $selectedMidiInputMTC === 'DISABLED' && $selectedMidiInputSPP === 'DISABLED';
 </script>
 
 {#if $sidebarIsVisible}
@@ -50,7 +49,7 @@
 		w-80
 		max-w-80
 		flex-col
-		overflow-scroll
+		overflow-y-auto
 		border-r
 		
 		transition-all
@@ -71,11 +70,12 @@
 						class="border-surface-300-600-token border-b"
 						hover="transition-all variant-glass-surface hover:bg-surface-600-300-token hover:text-surface-50-900-token"
 					>
-						<svelte:fragment slot="lead"><i class=" fa fa-video w-4 text-center" /></svelte:fragment
-						>
-						<svelte:fragment slot="summary"
-							><div><span class="font-semibold">Video Player</span></div></svelte:fragment
-						>
+						<svelte:fragment slot="lead">
+							<Icon icon={faVideo} class="w-4 text-center" />
+						</svelte:fragment>
+						<svelte:fragment slot="summary">
+							<div><span class="font-semibold">Video Player</span></div>
+						</svelte:fragment>
 						<svelte:fragment slot="content">
 							<div class="space-y-2 pb-2">
 								<DelayVideoInputNumber />
@@ -87,12 +87,12 @@
 						class="border-surface-300-600-token border-b"
 						hover="transition-all variant-glass-surface hover:bg-surface-600-300-token hover:text-surface-50-900-token"
 					>
-						<svelte:fragment slot="lead"
-							><i class=" fa fa-layer-group w-4 text-center" /></svelte:fragment
-						>
-						<svelte:fragment slot="summary"
-							><span class="font-semibold">Widgets</span></svelte:fragment
-						>
+						<svelte:fragment slot="lead">
+							<Icon icon={faLayerGroup} class="w-4 text-center" />
+						</svelte:fragment>
+						<svelte:fragment slot="summary">
+							<span class="font-semibold">Widgets</span>
+						</svelte:fragment>
 						<svelte:fragment slot="content">
 							<div class="space-y-2 pb-2">
 								<TrackPositionCheckbox />
@@ -112,15 +112,12 @@
 						hover="transition-all variant-glass-surface hover:bg-surface-600-300-token hover:text-surface-50-900-token"
 						open
 					>
-						<svelte:fragment slot="lead"
-							><i
-								class={`font-semibold ${$selectedMidiInputMTC === 'DISABLED' && $selectedMidiInputSPP === 'DISABLED' ? 'fa  fa-gear text-error-500-400-token w-4 text-center' : ' fa fa-gear w-4 text-center'}`}
-							/></svelte:fragment
-						>
-						<svelte:fragment slot="summary"
-							><span
-								class={`font-semibold ${$selectedMidiInputMTC === 'DISABLED' && $selectedMidiInputSPP === 'DISABLED' ? 'text-error-500-400-token' : ''}`}
-								>MIDI Settings
+						<svelte:fragment slot="lead">
+							<Icon icon={faGear} class={noPort ? 'text-error-500-400-token w-4' : 'w-4'} />
+						</svelte:fragment>
+						<svelte:fragment slot="summary">
+							<span class="font-semibold {noPort ? 'text-error-500-400-token' : ''}">
+								MIDI Settings
 							</span>
 						</svelte:fragment>
 						<svelte:fragment slot="content">
@@ -129,17 +126,6 @@
 							</div>
 						</svelte:fragment>
 					</AccordionItem>
-					<!-- <AccordionItem class="border-surface-300-600-token"  hover="transition-all variant-glass-surface hover:bg-surface-600-300-token hover:text-surface-50-900-token"
-							<svelte:fragment slot="lead"><i class=" fa w-4 text-center fa-palette" /></svelte:fragment>
-							<svelte:fragment slot="summary"
-								><span class="font-semibold">Theme</span></svelte:fragment
-							>
-							<svelte:fragment slot="content">
-								<div class="py-2">
-									<ThemeSelector />
-								</div>
-							</svelte:fragment>
-						</AccordionItem> -->
 				</Accordion>
 			</div>
 		</div>

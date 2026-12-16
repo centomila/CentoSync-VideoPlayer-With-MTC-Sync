@@ -1,7 +1,8 @@
 <script lang="ts">
+	import Icon from '#lib/Icon.svelte';
+	import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
 	import { LightSwitch } from '@skeletonlabs/skeleton';
-	import { theme } from '$lib/stores';
-	import { onMount } from 'svelte';
+	import { theme } from '#lib/stores.js';
 
 	const themeList = [
 		'cento-minimal',
@@ -17,32 +18,18 @@
 		'crimson'
 	];
 
-	function setTheme(currentTheme: string) {
-		if (typeof document !== 'undefined') {
-			document.body.setAttribute('data-theme', currentTheme);
-		}
-	}
-
-	// Use onMount to ensure DOM is ready
-	onMount(() => {
-		setTheme($theme);
-	});
-
-	// Reactive statement
-	$: if (typeof window !== 'undefined') {
-		setTheme($theme);
-	}
+	$: if (typeof document !== 'undefined') document.body.dataset.theme = $theme;
 </script>
 
 <div class="space-y-2">
 	<div class="flex w-full items-center justify-between">
-		<label for="theme-selector"><i class="fa-solid fa-palette" /></label>
+		<label for="theme-selector"><Icon icon={faPalette} /></label>
 		<select
 			bind:value={$theme}
 			class="border-1 select bg-surface-200-700-token border-surface-300-600-token max-w-36 py-1 text-xs capitalize"
 			id="theme-selector"
 		>
-			{#each themeList as t}
+			{#each themeList as t (t)}
 				<option value={t}>{t}</option>
 			{/each}
 		</select>
