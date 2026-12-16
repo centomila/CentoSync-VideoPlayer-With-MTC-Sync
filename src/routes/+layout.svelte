@@ -34,11 +34,13 @@
 		})
 	);
 
-	async function focusPage(node: HTMLElement) {
-		await tick(); // The table of contents is added after the page
-		node.querySelector<HTMLElement>('a[href], button, input, select')?.focus({
-			preventScroll: true
-		});
+	function focusPage(node: HTMLElement) {
+		// The table of contents is added after the page
+		void tick().then(() =>
+			node.querySelector<HTMLElement>('a[href], button, input, select')?.focus({
+				preventScroll: true
+			})
+		);
 	}
 </script>
 
