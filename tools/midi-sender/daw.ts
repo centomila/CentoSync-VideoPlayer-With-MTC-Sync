@@ -18,6 +18,12 @@ export interface DawOptions {
 	lead?: number;
 	/** Go back on Stop, announcing it with a full frame before the Stop, as Bitwig does */
 	returnTo?: number;
+	/** Off: no clock while stopped, as Ableton Live, Ardour, and Cubase and Reason by default */
+	clockWhileStopped?: boolean;
+	/** Off: transport messages, but positions only in the quarter frames */
+	fullFrames?: boolean;
+	/** Quarter frames leave together at the start of each audio buffer of this length (ms) */
+	block?: number;
 }
 
 /** Messages are given to the driver this much ahead (ms), so timers don't affect their timing. */
@@ -61,9 +67,11 @@ export class Daw {
 			return;
 		}
 		// A jump during playback, as a loop: there is no Stop
-		const now = performance.now();
-		this.pump(now + LOOKAHEAD);
-		this.startTime = this.clockOutput ? this.nextClock : now + LOOKAHEAD;
+		const now = performance.now() + LOOKAHEAD;
+		// The old timecode until now, the new one from now on: never mixed, however long the lead is
+		this.pump(now);
+		this.pumpClock(now + this.lead);
+		this.startTime = this.clockOutput ? this.nextClock : now + this.lead;
 		this.sendPosition(this.startTime - 1 - this.lead);
 		this.firstQuarter();
 	}
@@ -116,9 +124,9 @@ export class Daw {
 	}
 
 	private sendPosition(time: number): void {
-		const { rate, bpm, transportMessages } = this.options;
+		const { rate, bpm, transportMessages, fullFrames = true } = this.options;
 		const tc = framesToTimecode(this.position * this.format.fps + 1e-6, this.format);
-		if (transportMessages) {
+		if (transportMessages && fullFrames) {
 			const hours = (rate << 5) | tc.hours;
 			this.timecodeOutput?.send(
 				[0xf0, 0x7f, 0x7f, 1, 1, hours, tc.minutes, tc.seconds, tc.frames, 0xf7],
@@ -129,13 +137,19 @@ export class Daw {
 		this.clockOutput?.send([0xf2, spp & 0x7f, spp >> 7], time);
 	}
 
-	private pump(until = performance.now() + LOOKAHEAD): void {
-		const { rate, bpm } = this.options;
-		const { format } = this;
+	private pumpClock(until: number): void {
+		const { bpm, clockWhileStopped = true } = this.options;
+		if (!this.playing && !clockWhileStopped) this.nextClock = Math.max(this.nextClock, until);
 		while (this.clockOutput && this.nextClock < until) {
 			this.clockOutput.send([0xf8], this.nextClock);
 			this.nextClock += 2500 / bpm;
 		}
+	}
+
+	private pump(until = performance.now() + LOOKAHEAD): void {
+		const { rate, block = 0 } = this.options;
+		const { format } = this;
+		this.pumpClock(until);
 		if (!this.timecodeOutput) return;
 		while (this.playing) {
 			const seconds = this.nextQuarter / 4 / format.fps;
@@ -145,7 +159,8 @@ export class Daw {
 			const tc = framesToTimecode((this.nextQuarter - piece) / 4, format);
 			const value = [tc.frames, tc.seconds, tc.minutes, tc.hours | (rate << 5)][piece >> 1];
 			const nibble = piece & 1 ? value >> 4 : value & 0xf;
-			this.timecodeOutput.send([0xf1, (piece << 4) | nibble], time);
+			const sent = block ? Math.ceil(time / block) * block : time;
+			this.timecodeOutput.send([0xf1, (piece << 4) | nibble], sent);
 			this.nextQuarter++;
 		}
 	}
