@@ -1,17 +1,20 @@
 # Sync engine
 
-MIDI message → `timecode.ts` / `tempo.ts` (decode) → `masterClock.ts` (DAW position as a function of time) → `videoChaser.ts` (moves the video) . `engine.ts` wires them to ports and stores. All but `engine.ts`, `midiInput.ts` and `videoChaser.ts` are pure and unit tested.
+MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `masterClock.ts` (DAW position as a function of time) → `videoChaser.ts` (moves the video) . `engine.ts` wires them to ports and stores. All but `engine.ts`, `midiInput.ts` and `videoChaser.ts` are pure and unit tested.
 
 - Times are those of the MIDI driver (`event.timeStamp`), not of the handler.
 - A quarter frame timecode is complete 7/4 frames after the moment it describes.
 - The video is corrected with small speed changes; a seek only above 0.3 s. Sync tests fail if there is a seek during steady playback.
 
-## Measured on Bitwig 6.1 (30 fps)
+- The MTC rate code is only a first guess: DAWs send other rates under the same four codes. `FormatDetector` learns the real one from the pace of the messages (5 s) and from how the numbers change; the user can also choose it (`mtcFrameRate`). To support another oddity, add a format in `frameRate.ts` and a case in the tests: never special-case a DAW in `engine.ts`.
 
-- Full frames and quarter frames leave about 53 ms before Start, Stop and clock. Start→Stop matches the transport display to the millisecond, so Start is the reference (`lead`).
+## Measured on Bitwig 6.1
+
+- Full frames and quarter frames leave before Start, Stop and clock, by the latency of the project: 53 ms in an empty one, 158 ms seen elsewhere. Start→Stop matches the transport display to the millisecond, so Start is the reference (`lead`).
 - On Stop, the full frame with the return position arrives before the Stop.
 - On every loop it sends a full frame with the position of the loop **end**, then quarter frames from the start.
 - Full frame positions are rounded down to the frame: up to one frame of error when starting from a point that isn't on a frame. MTC doesn't carry more.
 - MIDI clock also runs while stopped.
+- "29 FPS" is 29.97 with the drop frame code, but nothing is dropped: seconds are real time, the frame number is the count of 29.97 fps frames modulo 30. So they change at different moments (01:08:27, 01:09:29, 01:09:01). It's the format `29.97 Bitwig`.
 
 `Daw` in `tools/midi-sender/daw.ts` reproduces the first two with `lead` and `returnTo`.

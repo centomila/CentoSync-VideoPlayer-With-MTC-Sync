@@ -19,6 +19,7 @@
 	};
 	const strings: Record<string, Writable<string>> = {
 		theme: stores.theme,
+		mtcFrameRate: stores.mtcFrameRate,
 		selectedMidiInputSPP: stores.selectedMidiInputSPP,
 		selectedMidiInputMTC: stores.selectedMidiInputMTC
 	};

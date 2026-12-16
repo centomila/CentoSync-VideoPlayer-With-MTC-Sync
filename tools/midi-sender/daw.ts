@@ -1,5 +1,6 @@
 // A DAW reduced to its transport: sends MTC, MIDI clock and Song Position Pointer like a real one.
-import { framesToTimecode, secondsToFrames } from '../../src/lib/sync/timecode.js';
+import { findFormat, STANDARD_FORMATS, type FrameFormat } from '../../src/lib/sync/frameRate.js';
+import { framesToTimecode } from '../../src/lib/sync/timecode.js';
 
 export interface Output {
 	send(data: number[], timestamp?: number): void;
@@ -8,6 +9,8 @@ export interface Output {
 export interface DawOptions {
 	/** MTC rate code: 0 = 24, 1 = 25, 2 = 29.97 drop frame, 3 = 30 */
 	rate: number;
+	/** Name in frameRate.ts of what is really sent, if it isn't what the code says */
+	format?: string;
 	bpm: number;
 	/** Off: like FL Studio, only quarter frames */
 	transportMessages: boolean;
@@ -82,14 +85,20 @@ export class Daw {
 		return this.options.lead ?? 0;
 	}
 
+	private get format(): FrameFormat {
+		const { rate, format = '' } = this.options;
+		return findFormat(format) ?? STANDARD_FORMATS[rate];
+	}
+
 	private firstQuarter(): void {
-		const frame = secondsToFrames(this.position, this.options.rate);
+		const frame = this.position * this.format.fps;
 		this.nextQuarter = Math.ceil(frame / 2 - 1e-6) * 8;
 	}
 
 	stop(): void {
 		if (!this.playing) return;
-		const now = performance.now() + LOOKAHEAD + 1;
+		// After the timecode already in the queue, also for the position sent ahead
+		const now = performance.now() + LOOKAHEAD + 1 + this.lead;
 		this.position = this.at(now);
 		this.playing = false;
 		if (this.options.returnTo !== undefined) {
@@ -108,7 +117,7 @@ export class Daw {
 
 	private sendPosition(time: number): void {
 		const { rate, bpm, transportMessages } = this.options;
-		const tc = framesToTimecode(secondsToFrames(this.position, rate) + 1e-6, rate);
+		const tc = framesToTimecode(this.position * this.format.fps + 1e-6, this.format);
 		if (transportMessages) {
 			const hours = (rate << 5) | tc.hours;
 			this.timecodeOutput?.send(
@@ -122,17 +131,18 @@ export class Daw {
 
 	private pump(until = performance.now() + LOOKAHEAD): void {
 		const { rate, bpm } = this.options;
+		const { format } = this;
 		while (this.clockOutput && this.nextClock < until) {
 			this.clockOutput.send([0xf8], this.nextClock);
 			this.nextClock += 2500 / bpm;
 		}
 		if (!this.timecodeOutput) return;
 		while (this.playing) {
-			const seconds = this.nextQuarter / 4 / secondsToFrames(1, rate);
+			const seconds = this.nextQuarter / 4 / format.fps;
 			const time = this.startTime + (seconds - this.position) * 1000 - this.lead;
 			if (time >= until) break;
 			const piece = this.nextQuarter & 7;
-			const tc = framesToTimecode((this.nextQuarter - piece) / 4, rate);
+			const tc = framesToTimecode((this.nextQuarter - piece) / 4, format);
 			const value = [tc.frames, tc.seconds, tc.minutes, tc.hours | (rate << 5)][piece >> 1];
 			const nibble = piece & 1 ? value >> 4 : value & 0xf;
 			this.timecodeOutput.send([0xf1, (piece << 4) | nibble], time);

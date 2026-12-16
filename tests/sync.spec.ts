@@ -39,6 +39,53 @@ for (const [rate, name] of ['24', '25', '29.97', '30'].entries()) {
 	});
 }
 
+// Two minutes into the song, where the wrong reading is 120 ms off
+async function playLate(page: Page, start: number) {
+	await page.getByText('Video Player', { exact: true }).click();
+	await page.locator('#offset-video-seconds').fill('-110');
+	await page.evaluate((start) => (window.daw.locate(start), window.daw.play()), start);
+}
+
+for (const [format, rate, start] of [
+	['23.976', 0, 115],
+	['29.97', 3, 115],
+	['29.97', 2, 117], // Known after the change of minute
+	['29.97 Bitwig', 2, 115],
+	['29', 2, 115]
+] as const) {
+	test(`MTC ${format} with rate code ${rate}: recognized while playing`, async ({ page }) => {
+		await openApp(page, { rate, format, lead: 53 });
+		await loadClip(page);
+		await playLate(page, start);
+		await expectSynced(page, { settle: 9000, offset: -110000 });
+		await expect(page.locator('#mtc-frame-rate option').first()).toHaveText(`Auto (${format})`);
+	});
+}
+
+test('MTC: a frame rate chosen by hand is right at once, also when stopped', async ({ page }) => {
+	await openApp(page, { rate: 2, format: '29.97' });
+	await loadClip(page);
+	await playLate(page, 115);
+	await page.evaluate(() => window.daw.stop());
+	await page.evaluate(() => window.daw.locate(115));
+	await page.waitForTimeout(500);
+	expect(await currentTime(page)).toBeLessThan(4.95);
+	await page.locator('#mtc-frame-rate').selectOption('29.97');
+	await expect.poll(async () => Math.abs((await currentTime(page)) - 5)).toBeLessThan(0.035);
+	await page.evaluate(() => window.daw.play());
+	await expectSynced(page, { offset: -110000 });
+});
+
+test('MTC: a long latency between timecode and Start is removed', async ({ page }) => {
+	await openApp(page, { lead: 158, returnTo: 5 });
+	await loadClip(page);
+	await page.evaluate(() => window.daw.locate(5));
+	await page.evaluate(() => window.daw.play());
+	await expectSynced(page);
+	await page.evaluate(() => window.daw.stop());
+	await expect.poll(() => currentTime(page)).toBeCloseTo(5, 2);
+});
+
 test('MTC: a jump during playback is followed', async ({ page }) => {
 	await openApp(page);
 	await loadClip(page);
@@ -158,11 +205,13 @@ test('settings survive save and load, decimals included', async ({ page }) => {
 	await page.getByText('Video Player', { exact: true }).click();
 	await page.locator('#offset-video-seconds').fill('1.25');
 	await page.locator('#midi-inputs-mtc').selectOption(PORT_2);
+	await page.locator('#mtc-frame-rate').selectOption('29.97 DF');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await page.reload();
 	await expect(page.locator('#midi-inputs-mtc')).toHaveValue(PORT);
 	await page.getByRole('button', { name: 'Load', exact: true }).click();
 	await expect(page.locator('#midi-inputs-mtc')).toHaveValue(PORT_2);
+	await expect(page.locator('#mtc-frame-rate')).toHaveValue('29.97 DF');
 	await page.getByText('Video Player', { exact: true }).click();
 	await expect(page.locator('#offset-video-seconds')).toHaveValue('1.25');
 });

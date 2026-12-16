@@ -41,9 +41,17 @@
 				<option value="1">25</option>
 				<option value="2">29.97 drop frame</option>
 				<option value="3" selected>30</option>
+				<option value="0|23.976">23.976, sent as 24</option>
+				<option value="3|29.97">29.97 non drop, sent as 30</option>
+				<option value="2|29.97">29.97 non drop, sent as drop</option>
+				<option value="2|29.97 Bitwig">"29 FPS" of Bitwig</option>
+				<option value="2|29">29, sent as 29.97</option>
 			</select></label
 		>
 		<label>BPM <input id="bpm" type="number" min="20" max="400" step="0.01" value="120" /></label>
+		<label
+			>MTC ahead of Start (ms, Bitwig 50-160) <input id="lead" type="number" min="0" value="0"
+		/></label>
 		<label
 			>Full frame and Start/Stop messages (off: like FL Studio)
 			<input id="transport" type="checkbox" checked

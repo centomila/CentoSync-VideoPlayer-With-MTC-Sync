@@ -4,6 +4,7 @@ import {
 	alternativeMTCStartStop,
 	midiInputs,
 	mtcData,
+	mtcFrameRate,
 	selectedMidiInputMTC,
 	selectedMidiInputSPP,
 	sppData,
@@ -12,17 +13,16 @@ import {
 	videoOffsetMinutes,
 	videoOffsetSeconds
 } from '#lib/stores.js';
+import { findFormat, FormatDetector, STANDARD_FORMATS, type FrameFormat } from './frameRate.js';
 import { MasterClock } from './masterClock.js';
 import { closeMidi, isMidiSupported, listen, openMidi, type MidiHandler } from './midiInput.js';
 import { sppToSeconds, TempoEstimator } from './tempo.js';
 import {
-	framesToSeconds,
 	framesToTimecode,
-	MTC_RATES,
 	parseFullFrame,
 	QuarterFrameDecoder,
-	secondsToFrames,
-	timecodeToFrames
+	timecodeToFrames,
+	type MtcTimecode
 } from './timecode.js';
 import { VideoChaser } from './videoChaser.js';
 
@@ -32,16 +32,20 @@ export const DISABLED = 'DISABLED';
 const MTC_TIMEOUT = 150;
 const UPDATE_INTERVAL = 25;
 /**
- * Bitwig sends timecode as it computes it, and Start, Stop and clock when the audio is heard: about
- * 50 ms later. Start is the reference, and an advance of the timecode up to this (s) is removed.
+ * Bitwig sends timecode as it computes it, and Start, Stop and clock when the audio is heard: later
+ * by the latency of the project (53 and 158 ms seen). Start is the reference, and the advance of the
+ * timecode is removed. More than this (s) isn't latency.
  */
-const MAX_LEAD = 0.12;
+const MAX_LEAD = 1;
 /** For the same reason a full frame can belong to a Stop that arrives within this time (ms). */
 const FULL_FRAME_WAIT = 200;
+/** Quarter frames farther apart than this (ms) belong to different playbacks. */
+const QUARTER_FRAME_GAP = 100;
 const DEFAULT_BPM = 120;
 
 const clock = new MasterClock();
 const quarterFrames = new QuarterFrameDecoder();
+const detector = new FormatDetector();
 const tempo = new TempoEstimator();
 
 let chaser: VideoChaser | null = null;
@@ -51,13 +55,23 @@ let alternativeStartStop = false;
 let alwaysSync = true;
 let offset = 0;
 
-let rate = 3;
-let rateIsKnown = false;
+/** Chosen by the user, null = detected. */
+let chosenFormat: FrameFormat | null = null;
+let format = STANDARD_FORMATS[3];
+/** Last rate code in the quarter frames */
+let rate: number | null = null;
 /** False until the DAW said something: then there is no position to impose on the video. */
 let hasPosition = false;
 let lastQuarterFrame = 0;
+/** When the quarter frames of this playback began, and how long (s) before Start that was. */
+let firstQuarterFrame = 0;
+let early = 0;
 /** Advance of the timecode on the transport messages (s), null until measured after a Start. */
 let lead: number | null = 0;
+/** Last full frame, until quarter frames say more */
+let lastFullFrame: MtcTimecode | null = null;
+/** Where and when this playback started, to read it again if the format turns out to be another */
+let origin: { timecode: MtcTimecode; time: number } | null = null;
 /** Full frame received during playback, waiting to know what it means. */
 let pendingLocate: { position: number; time: number } | null = null;
 let lastUpdate = 0;
@@ -69,6 +83,9 @@ let sppTime = 0;
 let waitingFirstClock = false;
 
 const bpm = () => tempo.bpm || DEFAULT_BPM;
+/** `near`: expected position in seconds, if any. */
+const toSeconds = (timecode: MtcTimecode, elapsed = 0, near = 0) =>
+	(timecodeToFrames(timecode, format, near * format.fps - elapsed) + elapsed) / format.fps;
 const target = () => clock.at(performance.now()) + offset;
 
 // --- Transport -------------------------------------------------------------------------------
@@ -127,7 +144,7 @@ function update(now: number): void {
 		stop(lastQuarterFrame);
 		return;
 	}
-	if (pendingLocate && now - pendingLocate.time > FULL_FRAME_WAIT) {
+	if (pendingLocate && now - pendingLocate.time > FULL_FRAME_WAIT + (lead ?? 0) * 1000) {
 		const { position, time } = pendingLocate;
 		pendingLocate = null;
 		locate(position + (now - time) / 1000, now);
@@ -140,19 +157,27 @@ function update(now: number): void {
 function onTimecodePort(data: Uint8Array, time: number): void {
 	switch (data[0]) {
 		case 0xf1: {
-			const frames = quarterFrames.push(data[1]);
+			quarterFrames.push(data[1]);
+			if (time - lastQuarterFrame > QUARTER_FRAME_GAP) firstQuarterFrame = time;
 			lastQuarterFrame = time;
-			if (frames === null) return;
-			rate = quarterFrames.rate;
-			rateIsKnown = true;
-			const position = framesToSeconds(frames, rate);
+			if (!quarterFrames.inSequence) detector.interrupt();
+			const { timecode } = quarterFrames;
+			if (!timecode) return;
+			rate = timecode.rate;
+			detector.quarterFrame(time, rate);
+			if (quarterFrames.complete) detector.timecode(timecode);
+			updateFormat(rate, time);
+			lastFullFrame = null;
+			const position = toSeconds(timecode, quarterFrames.elapsed, clock.at(time));
 			if (clock.running) {
 				pendingLocate = null;
 				if (lead === null) {
 					const advance = position - clock.at(time);
-					// Up to a frame it's only the rounding of the full frame message.
-					const rounding = framesToSeconds(1, rate) + 0.003;
-					lead = advance > rounding && advance < MAX_LEAD ? advance : 0;
+					// Up to a frame it's only the rounding of the full frame message. And it can't be more
+					// than the time the quarter frames arrived before Start: they begin within 2 frames.
+					const rounding = 1 / format.fps + 0.003;
+					const limit = Math.min(MAX_LEAD, early + 2 / format.fps + 0.01);
+					lead = advance > rounding && advance < limit ? advance : 0;
 				}
 				clock.observe(position - lead, time);
 				update(performance.now());
@@ -169,10 +194,14 @@ function onTimecodePort(data: Uint8Array, time: number): void {
 			const timecode = parseFullFrame(data);
 			if (!timecode) return;
 			// Some senders leave the rate at 0 (24 fps): believe the quarter frames, if any.
-			if (timecode.rate === 0 && rateIsKnown) timecode.rate = rate;
-			rate = timecode.rate;
+			if (timecode.rate === 0 && rate !== null) timecode.rate = rate;
 			quarterFrames.reset();
-			const position = framesToSeconds(timecodeToFrames(timecode), rate);
+			detector.interrupt();
+			detector.timecode(timecode);
+			origin = null;
+			lastFullFrame = timecode;
+			updateFormat(timecode.rate, time);
+			const position = toSeconds(timecode);
 			if (clock.running) {
 				// A jump, the end of a loop, or the return after a Stop still to come: the quarter
 				// frames that follow, or the Stop, will tell.
@@ -186,6 +215,32 @@ function onTimecodePort(data: Uint8Array, time: number): void {
 		default:
 			onTransport(data[0], time);
 	}
+}
+
+/** The meaning of the frame numbers became clearer, or the DAW changed its rate. */
+function updateFormat(code: number, time: number): void {
+	const next = chosenFormat ?? detector.format(code);
+	if (next === format) return;
+	format = next;
+	// The same numbers are now another position: not jitter, also if it's close.
+	if (origin && clock.running) {
+		clock.locate(toSeconds(origin.timecode) + (time - origin.time) / 1000, time);
+		lead = null;
+	}
+	clock.unlock();
+}
+
+/** The user chose a format: what the DAW already said must be read again. */
+function setFormat(name: string): void {
+	const previous = format;
+	chosenFormat = findFormat(name);
+	format = chosenFormat ?? detector.format(rate ?? 3);
+	if (format === previous || !hasPosition || !modeIsMTC) return;
+	const now = performance.now();
+	const frames = clock.at(now) * previous.fps;
+	const whole = Math.floor(frames + 1e-6);
+	const sameNumbers = timecodeToFrames(framesToTimecode(whole, previous), format, frames);
+	locate((sameNumbers + Math.max(0, frames - whole)) / format.fps, now);
 }
 
 function onClockPort(data: Uint8Array, time: number): void {
@@ -208,9 +263,13 @@ function onClockPort(data: Uint8Array, time: number): void {
 
 function onTransport(status: number, time: number): void {
 	if (status === 0xfa || status === 0xfb) {
+		const playing = time - lastQuarterFrame < QUARTER_FRAME_GAP;
+		early = playing ? (time - firstQuarterFrame) / 1000 : 0;
 		quarterFrames.reset();
 		lastQuarterFrame = time;
 		lead = null;
+		origin = lastFullFrame && { timecode: lastFullFrame, time };
+		lastFullFrame = null;
 	}
 	if (status === 0xfa) {
 		if (!modeIsMTC) {
@@ -282,11 +341,12 @@ function publish(now: number): void {
 	const milliseconds = Math.floor((position % 1) * 1000);
 	if (modeIsMTC) {
 		// The small addition keeps 1/25 s * 25 from becoming frame 0.999…
-		const elapsedFrames = Math.floor(secondsToFrames(position, rate) + 1e-6);
+		const elapsedFrames = Math.floor(position * format.fps + 1e-6);
 		mtcData.set({
-			...framesToTimecode(elapsedFrames, rate),
+			...framesToTimecode(position * format.fps + 1e-6, format),
 			milliseconds,
-			frameRate: rateIsKnown || hasPosition ? MTC_RATES[rate] : 0,
+			frameRate: hasPosition ? Math.round(format.fps * 1000) / 1000 : 0,
+			format: hasPosition ? format.name : '',
 			elapsedFrames,
 			position
 		});
@@ -369,6 +429,8 @@ export function startSync(): () => void {
 		selectedMidiInputMTC.subscribe(() => {
 			if (modeIsMTC) stop(performance.now());
 			quarterFrames.reset();
+			detector.reset();
+			rate = null;
 			connectPorts();
 			if (names.length) showPorts(names);
 		}),
@@ -380,6 +442,7 @@ export function startSync(): () => void {
 			if (names.length) showPorts(names);
 		}),
 		alternativeMTCStartStop.subscribe((value) => (alternativeStartStop = value)),
+		mtcFrameRate.subscribe(setFormat),
 		videoAlwaysSync.subscribe((value) => (alwaysSync = value)),
 		videoOffsetMinutes.subscribe(updateOffset),
 		videoOffsetSeconds.subscribe(updateOffset)

@@ -27,6 +27,8 @@
 		<div class="text-center font-mono lg:text-2xl">
 			{pad($mtcData.frames)}
 		</div>
-		<div class="text-center font-mono lg:text-2xl">{$mtcData.frameRate}</div>
+		<div class="text-center font-mono lg:text-2xl" title={$mtcData.format}>
+			{$mtcData.frameRate}
+		</div>
 	</div>
 </div>

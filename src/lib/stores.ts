@@ -24,6 +24,8 @@ export interface MTCData extends Timecode {
 	milliseconds: number;
 	/** Frames per second, 0 if unknown */
 	frameRate: number;
+	/** Name in sync/frameRate.ts, empty if unknown */
+	format: string;
 	elapsedFrames: number;
 	/** Seconds */
 	position: number;
@@ -51,8 +53,8 @@ export const mtcData = writable<MTCData>({
 	seconds: 0,
 	milliseconds: 0,
 	frames: 0,
-	rate: 3,
 	frameRate: 0,
+	format: '',
 	elapsedFrames: 0,
 	position: 0
 });
@@ -71,4 +73,6 @@ export const syncModeIsMTC = writable(true);
 export const videoOffsetSeconds = writable<number | null>(0);
 export const videoOffsetMinutes = writable<number | null>(0);
 export const videoAlwaysSync = writable(true);
+/** 'auto', or the name of a format in sync/frameRate.ts */
+export const mtcFrameRate = writable('auto');
 export const alternativeMTCStartStop = writable(false);

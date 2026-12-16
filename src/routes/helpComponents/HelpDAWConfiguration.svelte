@@ -60,7 +60,9 @@
 				</ul>
 				<p>
 					Set the MTC Rate according to the framerate of your video. If your video is 60 fps or 120
-					fps, set it to 30. If your video is 50 fps, set it to 25.
+					fps, set it to 30. If your video is 50 fps, set it to 25. If your video is 29.97 fps, set
+					it to 29: {$appName} recognizes it after a moment of playback, or choose
+					<b>29.97 (Bitwig 29 FPS)</b> in <b>MTC Frame Rate</b> to have it right from the start.
 				</p>
 
 				<LightBoxCustom imgSrc="./Bitwig-Help-MTC.png" imgAlt="Bitwig Studio MTC Mode" />
