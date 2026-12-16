@@ -155,8 +155,8 @@
 			using a separate port to avoid drifting, but not mandatory.
 		</p>
 		<div class="space-y-4 border border-primary-600 p-4">
-			<MidiPortSelectMtc />
-			<MidiPortSelectSppClock />
+			<MidiPortSelectMtc idPrefix="help-" />
+			<MidiPortSelectSppClock idPrefix="help-" />
 		</div>
 	</section>
 
@@ -171,7 +171,7 @@
 		<p>MTC is the default and recommended mode.</p>
 
 		<div class="space-y-4 border border-primary-600 p-4">
-			<ToggleSyncModeIsMtc />
+			<ToggleSyncModeIsMtc idPrefix="help-" />
 		</div>
 		<span class="block py-1"></span>
 

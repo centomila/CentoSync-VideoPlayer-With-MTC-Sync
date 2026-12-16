@@ -14,6 +14,7 @@
 			bind:value={$theme}
 			class="border-1 select bg-surface-200-700-token border-surface-300-600-token max-w-36 py-1 text-xs capitalize"
 			id="theme-selector"
+			aria-label="Theme"
 		>
 			{#each themes as t (t)}
 				<option value={t}>{t}</option>

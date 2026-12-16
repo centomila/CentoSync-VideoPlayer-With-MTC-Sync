@@ -115,3 +115,20 @@ test('save and load: every setting comes back', async ({ page }) => {
 	await page.getByRole('button', { name: 'Widgets' }).click();
 	await expect.poll(settings).toEqual(saved);
 });
+
+test('help: its copies of the controls have their own ids', async ({ page }) => {
+	await openApp(page);
+	await openHelp(page, 'General');
+	await expect(page.locator('.drawer #help-midi-inputs-mtc')).toBeVisible();
+	const repeated = await page.locator('[id]').evaluateAll((items) => {
+		const ids = items.map((item) => item.id);
+		return ids.filter((id, index) => id && ids.indexOf(id) !== index);
+	});
+	expect(repeated).toEqual([]);
+});
+
+test('screen readers: the theme menu and the sync mode have a name', async ({ page }) => {
+	await openApp(page);
+	await expect(page.getByRole('combobox', { name: 'Theme' })).toBeVisible();
+	await expect(page.getByRole('radiogroup', { name: 'Sync Mode' })).toBeVisible();
+});
