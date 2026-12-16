@@ -188,9 +188,9 @@
 		</p>
 
 		<p>
-			If you are using a DAW that don't send these messages (like for example <i>FL Studio</i>), you
-			need to enable the option <i>Alternative Start/Stop</i>. This option will continuously check
-			for MTC messages.
+			If you are using a DAW that doesn't send these messages (like for example <i>FL Studio</i>),
+			you need to enable the option <i>Alternative Start/Stop</i>. This option will continuously
+			check for MTC messages.
 		</p>
 
 		<span class="block py-1"></span>

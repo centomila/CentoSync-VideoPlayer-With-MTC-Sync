@@ -46,7 +46,7 @@
 					License
 				</button>
 				<button
-					title="Privacy Policy. This app don't collect any information. No analytics, no cookies, no ads."
+					title="Privacy Policy. This app doesn't collect any information. No analytics, no cookies, no ads."
 					class="anchor w-full text-left"
 					on:click={() => {
 						drawerStore.open(HelpPrivacyDrawer);

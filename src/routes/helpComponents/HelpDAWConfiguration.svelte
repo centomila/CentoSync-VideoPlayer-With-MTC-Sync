@@ -79,7 +79,7 @@
 				/>
 
 				<h4 class="h4 font-bold">Song Position Pointer (SPP)</h4>
-				<p>SPP Mode is not reccommended when MTC is available.</p>
+				<p>SPP Mode is not recommended when MTC is available.</p>
 
 				<LightBoxCustom imgSrc="./Bitwig-Help-SPP.png" imgAlt="Bitwig Studio SPP Mode" />
 			</svelte:fragment>
@@ -98,7 +98,7 @@
 				<h4 class="h4 font-bold">MIDI Time Code (MTC)</h4>
 				<p>
 					FL Studio has native support for the <i>Sync Mode: <b>MTC Timecode</b></i> but in this mode
-					don't send start/stop messages.
+					it doesn't send start/stop messages.
 				</p>
 				<p>
 					Go to <b>Options</b> > <b>MIDI Settings</b> and look for the MIDI port that you want to
@@ -211,7 +211,7 @@
 
 				<h4 class="h4 font-bold">Song Position Pointer (SPP Mode)</h4>
 				<p>SPP Mode is available in all Ableton Live versions.</p>
-				<p>In the desidered <b>output</b> port, set those options:</p>
+				<p>In the desired <b>output</b> port, set those options:</p>
 				<ul class="list-inside list-disc">
 					<li>Enable <b>Track</b> checkbox</li>
 					<li>Enable <b>Sync</b> checkbox</li>

@@ -11,20 +11,26 @@
 
 	<h3 class="h3 mb-4">Data Collection</h3>
 	<p>
-		{$appName} do not collect any personally identifiable information (PII) or any data that can be linked
-		to an individual. Your usage of {$appName} is completely anonymous.
+		{$appName} does not collect any personally identifiable information (PII) or any data that can be
+		linked to an individual. Your usage of {$appName} is completely anonymous.
 	</p>
 
 	<h3 class="h3 mb-4">Local Storage</h3>
 	<p>
-		When the user press the SAVE button, settings will be store in the Browser's Local Storage. The
-		saved settings are:
+		Your settings are stored only in the Local Storage of your browser, and they never leave your
+		device. When you press the SAVE button, these settings are saved:
 	</p>
 	<ul class="list-inside list-disc">
 		<li>Video Player Offset Time</li>
 		<li>MIDI Settings</li>
+		<li>Visible Widgets</li>
 		<li>Current Theme</li>
 	</ul>
+	<p>
+		The light or dark mode is stored automatically, without pressing SAVE: the mode of your system
+		when you open the app for the first time, and your choice when you change it.
+	</p>
+	<p>You can delete everything by clearing the site data in your browser.</p>
 
 	<h3 class="h3 mb-4">No Third-Party Services</h3>
 	<p>
