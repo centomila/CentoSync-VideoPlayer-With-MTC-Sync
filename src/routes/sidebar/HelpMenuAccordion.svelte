@@ -10,8 +10,7 @@
 		position: 'right' as const, // or 'left', 'top', or 'bottom'
 		rounded: 'rounded-xl',
 		width: 'w-1/3',
-		padding: 'p-8',
-		labelledby: 'drawer-title'
+		padding: 'p-8'
 	};
 
 	const HelpGeneralDrawer = { id: 'help-general', ...drawerConfig };

@@ -42,7 +42,7 @@
 	}
 </script>
 
-<Drawer zIndex="z-50">
+<Drawer zIndex="z-50" labelledby="drawer-title">
 	{#if $drawerStore.id && pages[$drawerStore.id]}
 		{#await pages[$drawerStore.id]() then { default: Page }}
 			<div use:focusPage><Page /></div>
