@@ -51,6 +51,8 @@ const SILENCE = 2000;
 const JOIN_TIME = MAX_LEAD * 1000 + 500;
 /** Timecode still on its way when Stop arrives (ms), with "Alternative Start/Stop". */
 const STOP_TAIL = 200;
+/** Stop and Start closer than this (ms) are a jump or a loop: the song never stopped. */
+const JUMP_TIME = 10;
 
 const clock = new MasterClock();
 const quarterFrames = new QuarterFrameDecoder();
@@ -349,13 +351,13 @@ function onTransport(status: number, time: number): void {
 				spp = 0;
 				clock.locate(0, time);
 			}
-			waitingFirstClock = true;
+			waitingFirstClock = time - lastStop > JUMP_TIME;
 			sppTime = time;
 		}
 		start(time);
 	} else if (status === 0xfb) {
 		if (!modeIsMTC) {
-			waitingFirstClock = true;
+			waitingFirstClock = time - lastStop > JUMP_TIME;
 			sppTime = time;
 		}
 		start(time);

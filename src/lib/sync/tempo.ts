@@ -14,6 +14,7 @@ export class TempoEstimator {
 	changedInStream = false;
 	private times: number[] = [];
 	private sinceEstimate = 0;
+	private skipNext = false;
 
 	get locked(): boolean {
 		return this.bpm > 0 && this.times.length > LOCK;
@@ -33,10 +34,16 @@ export class TempoEstimator {
 	restart(): void {
 		this.reset();
 		this.changedInStream = false;
+		// The first clock can leave with Start, off the pace of the next ones (Reason)
+		this.skipNext = true;
 	}
 
 	/** Adds a clock received at `time` (ms). Returns true when `bpm` changed. */
 	push(time: number): boolean {
+		if (this.skipNext) {
+			this.skipNext = false;
+			return false;
+		}
 		const times = this.times;
 		const last = times[times.length - 1];
 		// A hole in the stream (stopped clock, cable) is not a slow beat.

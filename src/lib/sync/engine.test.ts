@@ -387,6 +387,49 @@ describe('engine: MIDI clock', () => {
 		expect(Math.abs(error(daw))).toBeLessThan(0.04);
 	});
 
+	// Reason sends a clock together with Start and skips the next one: 41 ms instead of 21. The tempo
+	// measured on the first beat was 1% lower, and the video far from its place for some seconds.
+	it('the clock skipped by Reason after Start is taken for a slower tempo', async () => {
+		rig = await openRig({ spp: true });
+		const begin = performance.now();
+		const tick = 2500 / 120;
+		const clocks = (from: number, to: number, origin: number) => {
+			for (let i = from; i < to; i++) {
+				rig.send([0xf8], Math.round(origin + i * tick), CLOCK_PORT);
+			}
+		};
+		clocks(0, 400, begin);
+		const start = Math.round(begin + 400 * tick - 5);
+		rig.send([0xf2, 2000 & 0x7f, 2000 >> 7], start, CLOCK_PORT);
+		rig.send([0xfb], start, CLOCK_PORT);
+		rig.send([0xf8], start, CLOCK_PORT);
+		clocks(2, 500, start);
+		await rig.run(start - performance.now() + 100);
+		for (let i = 0; i < 90; i++) {
+			await rig.run(100);
+			const expected = 250 + (performance.now() - start) / 1000;
+			expect(Math.abs(rig.position() - expected)).toBeLessThan(0.01);
+		}
+	});
+
+	// A jump takes no time: the song is at the pointer when Stop, pointer and Continue leave, also if
+	// the clock of that moment left just before them. Waiting for the next one lost 21 ms at each loop.
+	it.each([-1, 1])(
+		'a loop whose first clock leaves %i ms after the jump is late',
+		async (delay) => {
+			rig = await openRig({ spp: true });
+			const begin = performance.now() + 10;
+			rig.send([0xf2, 0, 0], begin, CLOCK_PORT);
+			rig.send([0xfa], begin, CLOCK_PORT);
+			for (let i = 0; i < 1000; i++) rig.send([0xf8], begin + (i * 2500) / 120 + delay, CLOCK_PORT);
+			const jump = begin + 8000;
+			for (const data of [[0xfc], [0xf2, 0, 0], [0xfb]]) rig.send(data, jump, CLOCK_PORT);
+			await rig.run(12000);
+			const expected = (performance.now() - jump) / 1000;
+			expect(Math.abs(rig.position() - expected)).toBeLessThan(0.005);
+		}
+	);
+
 	// Far from the start, the same pointer read at another tempo is many seconds away.
 	it.each([
 		[90, 1000],

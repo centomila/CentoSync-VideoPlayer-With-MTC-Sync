@@ -19,3 +19,10 @@ MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `maste
 - SPP: at a jump it sends Stop, pointer, Continue. At the end of a loop sometimes it does, sometimes it sends nothing at all: loops can only be followed with MTC.
 
 `Daw` in `tools/midi-sender/daw.ts` reproduces the first two with `lead` and `returnTo`.
+
+## Measured on Reason 14 (SPP only, it has no MTC output)
+
+- A clock leaves together with Start and the next one is skipped: 41 ms, then 21 (at 120 BPM). Time is right, the count of clocks isn't: never derive the position from it. `TempoEstimator` skips the first clock after Start.
+- Loops and jumps send Stop, pointer, Continue at the exact moment (or only the pointer, by option): the song is at the pointer then, not at the next clock.
+- Play from a point off the grid: pointer and Continue leave when the song reaches the next sixteenth. A jump during playback to such a point rounds the pointer down instead: up to a sixteenth late, and nothing in the messages tells.
+- The same project position is another time after a change of tempo, also while playing: the app follows at the next Start.
