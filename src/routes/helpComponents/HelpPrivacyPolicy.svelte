@@ -4,7 +4,7 @@
 </script>
 
 <div class="space-y-8 p-8" use:tocCrawler={{ mode: 'generate' }}>
-	<h2 class="h2 mb-4">Privacy Policy</h2>
+	<h2 class="h2 mb-4" id="drawer-title">Privacy Policy</h2>
 	<TableOfContents />
 
 	<p>{$appName} respects your privacy and does not collect or share any data.</p>

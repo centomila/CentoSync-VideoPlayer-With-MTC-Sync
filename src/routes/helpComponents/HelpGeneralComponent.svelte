@@ -13,7 +13,7 @@
 </script>
 
 <div class="space-y-8 p-8" use:tocCrawler={{ mode: 'generate' }}>
-	<h2 class="h2 mb-4">Help General</h2>
+	<h2 class="h2 mb-4" id="drawer-title">Help General</h2>
 	<TableOfContents />
 	<section class="space-y-4">
 		<p>

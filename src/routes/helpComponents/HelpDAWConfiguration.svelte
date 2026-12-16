@@ -9,7 +9,7 @@
 </script>
 
 <div class="space-y-8 p-8 text-justify" use:tocCrawler={{ mode: 'generate' }}>
-	<h2 class="h2 mb-4">DAW Configuration</h2>
+	<h2 class="h2 mb-4" id="drawer-title">DAW Configuration</h2>
 	<TableOfContents />
 
 	<p>

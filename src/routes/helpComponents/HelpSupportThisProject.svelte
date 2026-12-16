@@ -11,7 +11,7 @@
 	<TableOfContents />
 
 	<div>
-		<h2 class="h2 mb-4">Support This Project</h2>
+		<h2 class="h2 mb-4" id="drawer-title">Support This Project</h2>
 		<p>
 			First of all, thank you so much for visiting this page. Your support truly means the world to
 			me.
