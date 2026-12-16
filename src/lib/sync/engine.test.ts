@@ -130,6 +130,22 @@ describe('engine: MTC', () => {
 		}
 	});
 
+	// The `pause` event comes a moment after the click: a MIDI message between the two found the video
+	// paused and started it again.
+	it('a pause made by the user is sometimes ignored', async () => {
+		rig = await openRig();
+		rig.daw().play();
+		await rig.run(2000);
+		for (let i = 0; i < 40; i++) {
+			rig.video.pause();
+			await rig.run(200);
+			expect(rig.video.paused).toBe(true);
+			void rig.video.play();
+			await rig.run(500.3);
+			expect(rig.video.paused).toBe(false);
+		}
+	});
+
 	// Bitwig sends a full frame at every loop, and each one restarts the measure of the rate, that
 	// needs about 6 s without interruptions: in a loop of 2 or 4 bars it never ends. Here 29.97 non
 	// drop travels with the code of 30, one hour into the project: the video is 3.6 s off.

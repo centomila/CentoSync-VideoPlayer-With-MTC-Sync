@@ -23,6 +23,8 @@ export class VideoChaser {
 	private correcting = false;
 	private ownPlay = false;
 	private ownPause = false;
+	/** The video was started and no pause is known: if it's paused, the user did it just now. */
+	private started = false;
 	private abort = new AbortController();
 
 	constructor(
@@ -41,6 +43,7 @@ export class VideoChaser {
 			const own = this.ownPause;
 			this.ownPause = false;
 			if (own) return;
+			if (video.paused) this.started = false;
 			// Not when a stop was followed at once by a start: the event arrives after both.
 			if (this.running && video.paused && !video.ended && this.inRange()) this.suspended = true;
 		});
@@ -88,6 +91,8 @@ export class VideoChaser {
 		if (video.paused) {
 			// The file can end a moment before its nominal duration.
 			if (video.ended && video.duration - this.target() < SEEK_THRESHOLD) return;
+			// The `pause` event is about to arrive
+			if (this.started && !video.ended) return;
 			this.seekAndPlay();
 			return;
 		}
@@ -126,6 +131,7 @@ export class VideoChaser {
 	private pause(): void {
 		if (this.video.paused) return;
 		this.ownPause = true;
+		this.started = false;
 		this.video.pause();
 	}
 
@@ -134,8 +140,10 @@ export class VideoChaser {
 		if (Math.abs(target - this.video.currentTime) > CORRECT_START)
 			this.seek(target + this.seekLatency);
 		this.ownPlay = this.video.paused;
+		this.started = true;
 		this.video.play().catch((error: DOMException) => {
 			this.ownPlay = false;
+			if (this.video.paused) this.started = false;
 			// Autoplay blocked: wait for a click on play instead of insisting.
 			if (error.name === 'NotAllowedError') this.suspended = true;
 		});
@@ -167,6 +175,7 @@ export class VideoChaser {
 	private onLoaded(): void {
 		this.pendingSeek = null;
 		this.ownPause = false;
+		this.started = false;
 		if (this.running) this.start();
 		else if (this.enforced()) this.seek(this.target() + FRAME_EDGE);
 	}
@@ -174,6 +183,7 @@ export class VideoChaser {
 	private onPlay(): void {
 		const own = this.ownPlay;
 		this.ownPlay = false;
+		this.started = !this.video.paused;
 		this.suspended = false;
 		// Play pressed on the video while the DAW is stopped.
 		if (!own && !this.running && this.enforced()) this.seek(this.target());
