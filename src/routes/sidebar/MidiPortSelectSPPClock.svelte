@@ -10,7 +10,7 @@
 		<label class="title text-bold text-left" for="{idPrefix}midi-inputs-spp">SPP/Clock</label>
 		<span
 			class="flex items-center gap-1 align-text-bottom font-mono text-xs font-light text-primary-500"
-			title="MIDI Timecode Port"
+			title="MIDI Clock and Song Position Pointer Port"
 		>
 			MIDI Port 2
 		</span>
