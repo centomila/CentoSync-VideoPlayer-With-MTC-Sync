@@ -6,7 +6,8 @@
 
 <div class="px-4">
 	<!-- <h3 class="mb-2 font-extrabold">Midi Timecode</h3> -->
-	<div class="grid grid-cols-7 gap-1">
+	<!-- Seven equal columns, but the last one never narrower than "29.97" -->
+	<div class="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(max-content,1fr)] gap-1">
 		<div class="text-center font-mono font-light text-primary-500">H</div>
 		<div class="text-center font-mono font-light text-primary-500">M</div>
 		<div class="text-center font-mono font-light text-primary-500">S</div>
