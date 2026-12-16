@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { onMount, type Component, type Snippet } from 'svelte';
+	import { onMount, tick, type Component, type Snippet } from 'svelte';
 	import { Drawer, getDrawerStore, initializeStores } from '@skeletonlabs/skeleton';
 	import Sidebar from './Sidebar.svelte';
 	import { startSync } from '#lib/sync/engine.js';
@@ -20,12 +20,34 @@
 	};
 
 	onMount(startSync);
+
+	// The drawer doesn't see a page that is loaded after it has opened: move the focus into it,
+	// and give it back to the button when it closes.
+	let opener: HTMLElement | null = null;
+	onMount(() =>
+		drawerStore.subscribe((drawer) => {
+			if (drawer.open) opener ??= document.activeElement as HTMLElement;
+			else if (opener) {
+				opener.focus();
+				opener = null;
+			}
+		})
+	);
+
+	function focusPage(node: HTMLElement) {
+		// The table of contents is added after the page
+		void tick().then(() =>
+			node.querySelector<HTMLElement>('a[href], button, input, select')?.focus({
+				preventScroll: true
+			})
+		);
+	}
 </script>
 
-<Drawer zIndex="z-50">
+<Drawer zIndex="z-50" labelledby="drawer-title">
 	{#if $drawerStore.id && pages[$drawerStore.id]}
 		{#await pages[$drawerStore.id]() then { default: Page }}
-			<Page />
+			<div use:focusPage><Page /></div>
 		{/await}
 	{/if}
 </Drawer>

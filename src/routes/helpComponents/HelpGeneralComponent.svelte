@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/Icon.svelte';
-	import { faEye } from '@fortawesome/free-solid-svg-icons/faEye';
+	import { faAngleLeft } from '@fortawesome/free-solid-svg-icons/faAngleLeft';
 	import { appName } from '#lib/stores.js';
 	import ToggleSyncModeIsMtc from '../rightPane/tempoWidgets/ToggleSyncModeIsMTC.svelte';
 	import { Accordion, AccordionItem } from '@skeletonlabs/skeleton';
@@ -13,7 +13,7 @@
 </script>
 
 <div class="space-y-8 p-8" use:tocCrawler={{ mode: 'generate' }}>
-	<h2 class="h2 mb-4">Help General</h2>
+	<h2 class="h2 mb-4" id="drawer-title">Help General</h2>
 	<TableOfContents />
 	<section class="space-y-4">
 		<p>
@@ -155,8 +155,8 @@
 			using a separate port to avoid drifting, but not mandatory.
 		</p>
 		<div class="space-y-4 border border-primary-600 p-4">
-			<MidiPortSelectMtc />
-			<MidiPortSelectSppClock />
+			<MidiPortSelectMtc idPrefix="help-" />
+			<MidiPortSelectSppClock idPrefix="help-" />
 		</div>
 	</section>
 
@@ -171,7 +171,7 @@
 		<p>MTC is the default and recommended mode.</p>
 
 		<div class="space-y-4 border border-primary-600 p-4">
-			<ToggleSyncModeIsMtc />
+			<ToggleSyncModeIsMtc idPrefix="help-" />
 		</div>
 		<span class="block py-1"></span>
 
@@ -302,7 +302,7 @@
 		<h5 class="h5 pt-4 font-bold">Hiding the sidebar</h5>
 		<p>
 			The sidebar can be hidden by clicking the <kbd class="kbd">
-				HIDE SIDEBAR <Icon icon={faEye} />
+				HIDE SIDEBAR <Icon icon={faAngleLeft} />
 			</kbd> button on the top
 		</p>
 		<p>
@@ -316,7 +316,7 @@
 	<section class="space-y-4">
 		<h4 class="h4 font-bold">Widgets</h4>
 		<p>
-			Above the video, there are 4 widgets showing the current track position in various formats:
+			Below the video, there are 4 widgets showing the current track position in various formats:
 		</p>
 		<h5 class="h5 font-bold">DAW Timecode</h5>
 		<p>This widget show the current track position in the DAW timecode format:</p>

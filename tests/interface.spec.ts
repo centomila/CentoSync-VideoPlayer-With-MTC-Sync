@@ -1,0 +1,188 @@
+import { expect, test, type Page } from '@playwright/test';
+import { CLIP, openApp, PORT_2 } from './harness.js';
+
+async function openHelp(page: Page, name: string) {
+	await page.getByRole('button', { name: 'Help', exact: true }).click();
+	const button = page.getByRole('button', { name, exact: true });
+	await button.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('dialog')).toBeVisible();
+	return button;
+}
+
+test('help: the keyboard goes into the page and comes back when it closes', async ({ page }) => {
+	await openApp(page);
+	const button = await openHelp(page, 'DAW Configuration');
+	await expect(page.getByRole('dialog', { name: 'DAW Configuration' })).toBeVisible();
+	await expect(page.locator('.drawer :focus')).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.drawer')).toHaveCount(0);
+	await expect(button).toBeFocused();
+});
+
+test('help: Escape on an enlarged image leaves the page open', async ({ page }) => {
+	await openApp(page);
+	await openHelp(page, 'DAW Configuration');
+	await page.getByRole('button', { name: 'FL Studio' }).click();
+	const zoom = page.getByRole('button', { name: /FL Studio - MTC Mode/ });
+	await zoom.click();
+	await expect(page.locator('dialog[open]')).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('dialog[open]')).toHaveCount(0);
+	await expect(zoom).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.drawer')).toHaveCount(0);
+});
+
+test('offset: the buttons work from the keyboard and have a name', async ({ page }) => {
+	await openApp(page);
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	const seconds = page.locator('#offset-video-seconds');
+	await page.getByRole('button', { name: 'Increase offset seconds' }).press('Enter');
+	await expect(seconds).toHaveValue('0.01');
+	await page.getByRole('button', { name: 'Decrease offset seconds' }).press('Space');
+	await expect(seconds).toHaveValue('0');
+	await page.getByRole('button', { name: 'Increase offset minutes' }).press('Enter');
+	await expect(page.locator('#offset-video-minutes')).toHaveValue('1');
+	// One step for a click too, not two
+	await page.getByRole('button', { name: 'Increase offset seconds' }).click();
+	await expect(seconds).toHaveValue('0.01');
+});
+
+test('video: the button to load one is reachable from the keyboard', async ({ page }) => {
+	await openApp(page);
+	const input = page.locator('main input[type=file]');
+	await page.getByRole('button', { name: 'Hide sidebar (H)' }).focus();
+	await page.keyboard.press('Tab');
+	await expect(input).toBeFocused();
+	const chooser = page.waitForEvent('filechooser');
+	await page.keyboard.press('Enter');
+	await (await chooser).setFiles(CLIP);
+	await expect(page).toHaveTitle(/clip\.webm$/);
+	// The shortcuts still work with the focus left there
+	await input.focus();
+	await page.keyboard.press('h');
+	await expect(page.locator('aside')).toHaveCount(0);
+});
+
+test('load: damaged or unknown saved values are ignored', async ({ page }) => {
+	await openApp(page);
+	await page.evaluate(() => {
+		localStorage.setItem('theme', 'gone');
+		localStorage.setItem('mtcFrameRate', '48');
+		localStorage.setItem('syncModeIsMTC', 'yes');
+		localStorage.setItem('videoAlwaysSync', '0');
+		localStorage.setItem('videoOffsetSeconds', 'abc');
+	});
+	await page.getByRole('button', { name: 'Load', exact: true }).click();
+	await expect(page.locator('body')).toHaveAttribute('data-theme', 'cento-minimal');
+	await expect(page.locator('#theme-selector')).toHaveValue('cento-minimal');
+	await expect(page.locator('#mtc-frame-rate')).toHaveValue('auto');
+	await expect(page.getByRole('checkbox', { name: 'Always Sync' })).toBeChecked();
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	await expect(page.locator('#offset-video-seconds')).toHaveValue('0');
+});
+
+test('save and load: every setting comes back', async ({ page }) => {
+	await openApp(page);
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	await page.getByRole('button', { name: 'Widgets' }).click();
+	const settings = async () => ({
+		values: await page
+			.locator('aside select, aside input[type=number]')
+			.evaluateAll((items) => items.map((item) => (item as HTMLInputElement).value)),
+		checked: await page
+			.locator('aside input[type=checkbox]')
+			.evaluateAll((items) => items.map((item) => (item as HTMLInputElement).checked))
+	});
+	await page.locator('#midi-inputs-spp').selectOption(PORT_2);
+	await page.locator('#midi-inputs-mtc').selectOption(PORT_2);
+	await page.locator('#mtc-frame-rate').selectOption('29.97 DF');
+	await page.locator('#theme-selector').selectOption('rocket');
+	await page.locator('#offset-video-minutes').fill('-2');
+	await page.locator('#offset-video-seconds').fill('1.5');
+	// "Video File Detailed Info" is a view, not a setting
+	for (const box of await page.locator('aside input[type=checkbox]').all()) {
+		const name = await box.evaluate((item: HTMLInputElement) => item.labels?.[0].innerText);
+		if (name !== 'Video File Detailed Info') await box.click();
+	}
+	const saved = await settings();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.reload();
+	await page.locator('#midi-inputs-spp').waitFor();
+	await page.getByRole('button', { name: 'Load', exact: true }).click();
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	await page.getByRole('button', { name: 'Widgets' }).click();
+	await expect.poll(settings).toEqual(saved);
+});
+
+test('help: its copies of the controls have their own ids', async ({ page }) => {
+	await openApp(page);
+	await openHelp(page, 'General');
+	await expect(page.locator('.drawer #help-midi-inputs-mtc')).toBeVisible();
+	const repeated = await page.locator('[id]').evaluateAll((items) => {
+		const ids = items.map((item) => item.id);
+		return ids.filter((id, index) => id && ids.indexOf(id) !== index);
+	});
+	expect(repeated).toEqual([]);
+});
+
+test('screen readers: the theme menu and the sync mode have a name', async ({ page }) => {
+	await openApp(page);
+	await expect(page.getByRole('combobox', { name: 'Theme' })).toBeVisible();
+	await expect(page.getByRole('radiogroup', { name: 'Sync Mode' })).toBeVisible();
+});
+
+test('sidebar: hiding it with H does not lose the focus', async ({ page }) => {
+	await openApp(page);
+	await page.getByRole('button', { name: 'Save', exact: true }).focus();
+	await page.keyboard.press('h');
+	await expect(page.locator('aside')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Show sidebar (H)' })).toBeFocused();
+});
+
+test('help: links to other sites open in another tab, so the video stays', async ({ page }) => {
+	await openApp(page);
+	for (const name of ['General', 'DAW Configuration', 'Support this project']) {
+		if (name === 'Support this project') {
+			await page.getByRole('button', { name: 'About', exact: true }).click();
+			await page.getByRole('button', { name }).click();
+		} else await openHelp(page, name);
+		if (name === 'DAW Configuration') {
+			await page.getByRole('button', { name: 'Ableton Live' }).click();
+		}
+		await expect(page.getByRole('dialog').locator('h2')).toBeVisible();
+		await expect(page.locator('.drawer a[href^="http"]:not([target="_blank"])')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.drawer')).toHaveCount(0);
+		if (name === 'General') await page.getByRole('button', { name: 'Help', exact: true }).click();
+		if (name === 'DAW Configuration') {
+			await page.getByRole('button', { name: 'Help', exact: true }).click();
+		}
+	}
+});
+
+test('help: says where the widgets are', async ({ page }) => {
+	await openApp(page);
+	await openHelp(page, 'General');
+	await expect(page.getByRole('dialog')).toContainText('Below the video, there are 4 widgets');
+	const video = (await page.locator('#video-container').boundingBox())!;
+	const widget = (await page.locator('#elapsedFrames').boundingBox())!;
+	expect(widget.y).toBeGreaterThanOrEqual(video.y + video.height);
+});
+
+test('widgets: the longest frame rate stays inside its box on a small screen', async ({ page }) => {
+	await page.setViewportSize({ width: 768, height: 800 });
+	await openApp(page, { rate: 3, format: '29.97' });
+	await page.locator('#mtc-frame-rate').selectOption('29.97');
+	await page.evaluate(() => window.daw.locate(5));
+	const fps = page.getByTitle('29.97', { exact: true });
+	await expect(fps).toHaveText('29.97');
+	const spare = await fps.evaluate((cell) => {
+		const box = cell.closest('.grid')!.parentElement!.parentElement!.getBoundingClientRect();
+		const text = document.createRange();
+		text.selectNodeContents(cell);
+		return box.right - text.getBoundingClientRect().right;
+	});
+	expect(spare).toBeGreaterThanOrEqual(1);
+});

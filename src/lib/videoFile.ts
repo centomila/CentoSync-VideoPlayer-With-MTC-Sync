@@ -22,6 +22,6 @@ export function isShortcut(event: KeyboardEvent, key: string): boolean {
 		event.key.toLowerCase() === key &&
 		!event.repeat &&
 		!(event.ctrlKey || event.metaKey || event.altKey) &&
-		!target?.closest?.('input:not([type=checkbox], [type=radio]), select, textarea')
+		!target?.closest?.('input:not([type=checkbox], [type=radio], [type=file]), select, textarea')
 	);
 }

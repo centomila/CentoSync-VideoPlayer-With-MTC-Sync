@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { get, type Writable } from 'svelte/store';
 	import * as stores from '#lib/stores.js';
+	import { findFormat } from '#lib/sync/frameRate.js';
 	import Icon from '#lib/Icon.svelte';
 	import { faSliders } from '@fortawesome/free-solid-svg-icons/faSliders';
 
@@ -24,6 +25,12 @@
 		selectedMidiInputMTC: stores.selectedMidiInputMTC
 	};
 
+	/** What a saved text can be. Anything else, old or damaged, is left out. */
+	const accepted: Record<string, (value: string) => boolean> = {
+		theme: (value) => stores.themes.includes(value),
+		mtcFrameRate: (value) => value === 'auto' || findFormat(value) !== null
+	};
+
 	function save() {
 		for (const [key, store] of Object.entries({ ...booleans, ...numbers, ...strings })) {
 			localStorage.setItem(key, String(get(store as Writable<unknown>) ?? 0));
@@ -34,7 +41,7 @@
 		// Ports first: the BPM widget is switched off while the clock port is disabled.
 		for (const [key, store] of Object.entries(strings)) {
 			const value = localStorage.getItem(key);
-			if (value) store.set(value);
+			if (value && (accepted[key]?.(value) ?? true)) store.set(value);
 		}
 		for (const [key, store] of Object.entries(numbers)) {
 			const value = parseFloat(localStorage.getItem(key) ?? '');
@@ -42,7 +49,7 @@
 		}
 		for (const [key, store] of Object.entries(booleans)) {
 			const value = localStorage.getItem(key);
-			if (value) store.set(value === 'true');
+			if (value === 'true' || value === 'false') store.set(value === 'true');
 		}
 	}
 </script>

@@ -19,7 +19,7 @@
 
 <div class="w-full min-w-0">
 	<label
-		class="bg-surface-200-700-token btn flex cursor-pointer items-center space-x-2 rounded-none py-4 text-left font-mono font-bold"
+		class="bg-surface-200-700-token btn relative flex cursor-pointer items-center space-x-2 rounded-none py-4 text-left font-mono font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
 		title={name}
 	>
 		<Icon icon={faUpload} />
@@ -29,7 +29,7 @@
 			type="file"
 			onchange={onChange}
 			accept="video/*,.mkv,.mov,.mxf"
-			class="hidden"
+			class="sr-only"
 		/>
 	</label>
 </div>

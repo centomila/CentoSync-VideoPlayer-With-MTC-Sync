@@ -3,6 +3,19 @@ import type { Timecode } from './sync/timecode.js';
 
 // View
 export const mediaInfoView = writable(false);
+export const themes = [
+	'cento-minimal',
+	'cento-bitwig',
+	'skeleton',
+	'modern',
+	'rocket',
+	'seafoam',
+	'vintage',
+	'sahara',
+	'hamlindigo',
+	'gold-nouveau',
+	'crimson'
+];
 export const theme = writable('cento-minimal');
 export const sidebarIsVisible = writable(true);
 

@@ -13,7 +13,15 @@
 
 	function onKeydown(event: KeyboardEvent) {
 		if (isShortcut(event, 'l')) picker.open();
-		else if (isShortcut(event, 'h')) $sidebarIsVisible = !$sidebarIsVisible;
+		else if (isShortcut(event, 'h')) toggleSidebar();
+	}
+
+	function toggleSidebar() {
+		// The focus would be lost with the sidebar: leave it on the button that brings it back.
+		if ($sidebarIsVisible && document.activeElement?.closest('aside')) {
+			document.querySelector<HTMLElement>('#hideSidebarBtn button')?.focus();
+		}
+		$sidebarIsVisible = !$sidebarIsVisible;
 	}
 
 	function onDrop(event: DragEvent) {

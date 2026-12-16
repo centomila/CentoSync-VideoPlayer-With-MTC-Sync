@@ -9,7 +9,7 @@
 </script>
 
 <div class="space-y-8 p-8 text-justify" use:tocCrawler={{ mode: 'generate' }}>
-	<h2 class="h2 mb-4">DAW Configuration</h2>
+	<h2 class="h2 mb-4" id="drawer-title">DAW Configuration</h2>
 	<TableOfContents />
 
 	<p>
@@ -19,7 +19,11 @@
 
 	<p class="text-left">
 		Check
-		<a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" class="anchor">
+		<a
+			href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API"
+			target="_blank"
+			class="anchor"
+		>
 			developer.mozilla.org
 		</a> for more details.
 	</p>
@@ -200,7 +204,7 @@
 				</p>
 				<p>
 					Download <b>LiveMTC</b> from
-					<a href="https://www.showsync.com/tools" class="anchor">
+					<a href="https://www.showsync.com/tools" target="_blank" class="anchor">
 						https://www.showsync.com/tools
 					</a>. Instructions on installation and use are on the same page.
 				</p>
