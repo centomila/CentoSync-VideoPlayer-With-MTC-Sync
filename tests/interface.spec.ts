@@ -289,3 +289,47 @@ test('load: a saved port is shown also when MIDI is refused', async ({ page }) =
 	await expect(port.locator('option:checked')).toHaveText('My port (not connected)');
 	await expect(page.getByText('MIDI Settings', { exact: true })).toHaveClass(/text-error/);
 });
+
+test('MIDI ports: two devices with the same name appear once', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(String(error)));
+	await openApp(page);
+	const plug = (id: string) =>
+		page.evaluate((id) => {
+			const { midi } = window as unknown as {
+				midi: { inputs: Map<string, unknown>; onstatechange: () => void };
+			};
+			midi.inputs.set(id, { name: 'Twin', id, state: 'connected', close: async () => {} });
+			midi.onstatechange();
+		}, id);
+	await plug('twin 1');
+	await plug('twin 2');
+	await expect(page.locator('#midi-inputs-mtc option', { hasText: 'Twin' })).toHaveCount(1);
+	await page.locator('#midi-inputs-mtc').selectOption('Twin');
+	// The messages of both are followed, also of one plugged in later
+	await plug('twin 3');
+	const heard = await page.evaluate(() => {
+		const { midi } = window as unknown as {
+			midi: { inputs: Map<string, { name: string; onmidimessage?: unknown }> };
+		};
+		return [...midi.inputs.values()].filter((i) => i.name === 'Twin' && i.onmidimessage).length;
+	});
+	expect(heard).toBe(3);
+	expect(errors).toEqual([]);
+});
+
+test('drag: only files dim the page', async ({ page }) => {
+	await openApp(page);
+	const enter = (file: boolean) =>
+		page.evaluate((file) => {
+			const dataTransfer = new DataTransfer();
+			if (file) dataTransfer.items.add(new File(['x'], 'a.mp4', { type: 'video/mp4' }));
+			else dataTransfer.setData('text/plain', 'text');
+			document.body.dispatchEvent(new DragEvent('dragenter', { bubbles: true, dataTransfer }));
+		}, file);
+	await enter(false);
+	await page.waitForTimeout(100);
+	await expect(page.locator('body')).not.toHaveClass(/dragover/);
+	await enter(true);
+	await expect(page.locator('body')).toHaveClass(/dragover/);
+});

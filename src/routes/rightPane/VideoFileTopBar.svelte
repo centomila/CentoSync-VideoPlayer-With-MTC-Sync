@@ -24,6 +24,11 @@
 		$sidebarIsVisible = !$sidebarIsVisible;
 	}
 
+	function onDragEnter(event: DragEvent) {
+		// Not for a text or a link of the page
+		if (dragDepth || event.dataTransfer?.types.includes('Files')) dragDepth++;
+	}
+
 	function onDrop(event: DragEvent) {
 		event.preventDefault();
 		dragDepth = 0;
@@ -37,7 +42,7 @@
 
 <svelte:window
 	onkeydown={onKeydown}
-	ondragenter={() => dragDepth++}
+	ondragenter={onDragEnter}
 	ondragleave={() => (dragDepth = Math.max(0, dragDepth - 1))}
 	ondragover={(event) => event.preventDefault()}
 	ondrop={onDrop}

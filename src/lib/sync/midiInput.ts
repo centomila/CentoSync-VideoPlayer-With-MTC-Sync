@@ -19,7 +19,8 @@ export async function openMidi(onChange: (names: string[]) => void): Promise<voi
 		if (names.join('\n') === known) return;
 		known = names.join('\n');
 		connect();
-		onChange(names);
+		// Devices of the same model can have the same name: the choice is one, and all are heard
+		onChange([...new Set(names)]);
 	};
 	access.onstatechange = update;
 	update();
