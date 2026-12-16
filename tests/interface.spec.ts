@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './harness.js';
+import { CLIP, openApp } from './harness.js';
 
 async function openHelp(page: Page, name: string) {
 	await page.getByRole('button', { name: 'Help', exact: true }).click();
@@ -47,4 +47,20 @@ test('offset: the buttons work from the keyboard and have a name', async ({ page
 	// One step for a click too, not two
 	await page.getByRole('button', { name: 'Increase offset seconds' }).click();
 	await expect(seconds).toHaveValue('0.01');
+});
+
+test('video: the button to load one is reachable from the keyboard', async ({ page }) => {
+	await openApp(page);
+	const input = page.locator('main input[type=file]');
+	await page.getByRole('button', { name: 'Hide sidebar (H)' }).focus();
+	await page.keyboard.press('Tab');
+	await expect(input).toBeFocused();
+	const chooser = page.waitForEvent('filechooser');
+	await page.keyboard.press('Enter');
+	await (await chooser).setFiles(CLIP);
+	await expect(page).toHaveTitle(/clip\.webm$/);
+	// The shortcuts still work with the focus left there
+	await input.focus();
+	await page.keyboard.press('h');
+	await expect(page.locator('aside')).toHaveCount(0);
 });
