@@ -57,10 +57,10 @@
 			</p>
 		</li>
 		<li class="mb-8 list-item border-b border-surface-300 pb-8">
-			<h4 class="h4">Video.js</h4>
+			<h4 class="h4">Video.js 10</h4>
 			<br />
 			Website:
-			<a href="https://videojs.com/" target="_blank" class="anchor">https://videojs.com/</a>
+			<a href="https://videojs.org/" target="_blank" class="anchor">https://videojs.org/</a>
 			<br />
 			<p>
 				License: <a

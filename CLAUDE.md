@@ -17,7 +17,8 @@ Web app (static SvelteKit site) that keeps a local video in sync with a DAW over
 
 ## Constraints
 
-- Tailwind 3 and Skeleton 2 go together: Skeleton 3+ has other class names and themes. Video.js 10 is a rewrite, stay on 8.
+- Tailwind 3 and Skeleton 2 go together: Skeleton 3+ has other class names and themes.
+- The player is Video.js 10 (`@videojs/html`) without skin: its elements are listed in `src/routes/rightPane/player.ts`. Add no `<media-hotkey>` (the skins bind L, which the app uses) and nothing that sets the speed or the position: only the sync engine moves the video.
 - TypeScript stays on 6.0 until typescript-eslint supports 7.
 - Code imports use `#lib/name.js` (package.json `imports`), also for `.ts` files.
 - Everything that touches MIDI starts in `onMount`: the page is prerendered in Node.
