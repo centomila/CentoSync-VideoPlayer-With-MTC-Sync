@@ -161,3 +161,28 @@ test('help: links to other sites open in another tab, so the video stays', async
 		}
 	}
 });
+
+test('help: says where the widgets are', async ({ page }) => {
+	await openApp(page);
+	await openHelp(page, 'General');
+	await expect(page.getByRole('dialog')).toContainText('Below the video, there are 4 widgets');
+	const video = (await page.locator('#video-container').boundingBox())!;
+	const widget = (await page.locator('#elapsedFrames').boundingBox())!;
+	expect(widget.y).toBeGreaterThanOrEqual(video.y + video.height);
+});
+
+test('widgets: the longest frame rate stays inside its box on a small screen', async ({ page }) => {
+	await page.setViewportSize({ width: 768, height: 800 });
+	await openApp(page, { rate: 3, format: '29.97' });
+	await page.locator('#mtc-frame-rate').selectOption('29.97');
+	await page.evaluate(() => window.daw.locate(5));
+	const fps = page.getByTitle('29.97', { exact: true });
+	await expect(fps).toHaveText('29.97');
+	const spare = await fps.evaluate((cell) => {
+		const box = cell.closest('.grid')!.parentElement!.parentElement!.getBoundingClientRect();
+		const text = document.createRange();
+		text.selectNodeContents(cell);
+		return box.right - text.getBoundingClientRect().right;
+	});
+	expect(spare).toBeGreaterThanOrEqual(1);
+});
