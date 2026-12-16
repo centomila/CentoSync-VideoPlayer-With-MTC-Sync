@@ -155,6 +155,7 @@ export class VideoChaser {
 	}
 
 	private seekAndPlay(): void {
+		this.setSpeed(1);
 		const far = Math.abs(this.target() - this.video.currentTime) > CORRECT_START;
 		// Already in place, but a quick seek gives a better start: the player needs time to move
 		const quick = this.startDelay > CORRECT_START && this.seekLatency < MAX_START_DELAY;
@@ -172,6 +173,7 @@ export class VideoChaser {
 
 	/** Seek to where the target will be when the video moves again. */
 	private seekAhead(): void {
+		this.setSpeed(1);
 		this.settling = null;
 		this.seek(this.target() + this.seekLatency + this.startDelay);
 	}

@@ -61,8 +61,8 @@ export class Daw {
 	}
 
 	locate(seconds: number): void {
-		this.position = seconds;
 		if (!this.playing) {
+			this.position = seconds;
 			this.sendPosition(Math.max(performance.now(), this.stopTime + 0.2));
 			return;
 		}
@@ -71,6 +71,7 @@ export class Daw {
 		// The old timecode until now, the new one from now on: never mixed, however long the lead is
 		this.pump(now);
 		this.pumpClock(now + this.lead);
+		this.position = seconds;
 		this.startTime = this.clockOutput ? this.nextClock : now + this.lead;
 		this.sendPosition(this.startTime - 1 - this.lead);
 		this.firstQuarter();

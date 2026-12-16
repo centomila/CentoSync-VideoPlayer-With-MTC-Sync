@@ -167,6 +167,38 @@ describe('engine: MTC', () => {
 		}
 	});
 
+	// The correction went on for 200 ms more, and the error it made was taken for a delay of the player
+	it('a jump while the speed is being corrected lands in the right place, and the next too', async () => {
+		rig = await openRig({ spp: true });
+		const daw = rig.daw();
+		await rig.run(3000);
+		daw.play();
+		await rig.run(3000);
+		rig.set(rig.stores.videoOffsetSeconds, -0.2);
+		await rig.run(100);
+		expect(rig.video.playbackRate).toBeLessThan(1);
+		for (const position of [30, 60]) {
+			daw.locate(position);
+			await rig.run(400);
+			expect(Math.abs(error(daw, -0.2))).toBeLessThan(0.015);
+			await rig.run(3000);
+		}
+	});
+
+	// Second 8 in the "29 FPS" of Bitwig is 00:00:08:29, that looks like almost 9: compared with it, the
+	// lead made no sense and was left in. The same without any position before Start.
+	it.each([
+		{ rate: 2, format: '29.97 Bitwig', lead: 158 },
+		{ rate: 1, fullFrames: false, lead: 158 }
+	])('the lead is removed also when the position at Start is unknown: %o', async (options) => {
+		rig = await openRig();
+		const daw = rig.daw(options);
+		daw.locate(8);
+		daw.play();
+		await rig.run(4000);
+		expect(Math.abs(error(daw))).toBeLessThan(0.05);
+	});
+
 	// Bitwig sends a full frame at every loop, and each one restarts the measure of the rate, that
 	// needs about 6 s without interruptions: in a loop of 2 or 4 bars it never ends. Here 29.97 non
 	// drop travels with the code of 30, one hour into the project: the video is 3.6 s off.

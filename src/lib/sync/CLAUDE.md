@@ -20,6 +20,7 @@ MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `maste
 ## Measured on Bitwig 6.1
 
 - Full frames and quarter frames leave before Start, Stop and clock, by the latency of the project: 53 ms in an empty one, 158 ms seen elsewhere. Start→Stop matches the transport display to the millisecond, so Start is the reference (`lead`).
+- With its 29 FPS the first position can't always be read (second 8 is 00:00:08:29): then the lead comes from how early the quarter frames began (`leadFromEarly`).
 - On Stop, the full frame with the return position arrives before the Stop.
 - On every loop it sends a full frame with the position of the loop **end**, then quarter frames from the start.
 - Full frame positions are rounded down to the frame: up to one frame of error when starting from a point that isn't on a frame. MTC doesn't carry more.

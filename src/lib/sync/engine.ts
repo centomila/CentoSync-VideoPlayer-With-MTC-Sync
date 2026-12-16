@@ -114,6 +114,14 @@ const fullFramePosition = (timecode: MtcTimecode) => {
 };
 const target = () => clock.at(performance.now()) + offset;
 
+/** The position at Start was wrong or missing: the quarter frames began within 2 frames of it. */
+function leadFromEarly(): number {
+	const margin = 2 / format.fps;
+	if (early <= margin || early > MAX_LEAD) return 0;
+	const known = knownLead > early - 0.01 && knownLead < early + margin + 0.01;
+	return known ? knownLead : early + margin / 2;
+}
+
 // --- Transport -------------------------------------------------------------------------------
 
 function locate(position: number, time: number): void {
@@ -222,7 +230,9 @@ function onTimecodePort(data: Uint8Array, time: number): void {
 					// arrived before Start (they begin within 2 frames).
 					const rounding = 1 / format.fps + 0.003;
 					const limit = origin ? MAX_LEAD : Math.min(MAX_LEAD, early + 2 / format.fps + 0.01);
-					lead = advance > rounding && advance < limit ? advance : 0;
+					if (Math.abs(advance) <= rounding) lead = 0;
+					else if (advance > 0 && advance < limit) lead = advance;
+					else lead = leadFromEarly();
 					knownLead = lead;
 				}
 				clock.observe(position - lead, time);
@@ -475,20 +485,20 @@ function connectPorts(): void {
 	listen(ports);
 }
 
-function showPorts(names: string[]): void {
-	if (names.length === 0) {
-		midiInputs.set([{ name: 'NO MIDI INPUT AVAILABLE', value: '' }]);
-		return;
+/** `problem` is shown when there is no port. */
+function showPorts(names: string[], problem: string): void {
+	if (names.length) {
+		// Only the first time: a device plugged in later must not undo the choice of the user.
+		if (!get(selectedMidiInputMTC)) {
+			selectedMidiInputMTC.set(names.includes(DEFAULT_PORT) ? DEFAULT_PORT : DISABLED);
+		}
+		if (!get(selectedMidiInputSPP)) selectedMidiInputSPP.set(DISABLED);
 	}
-	// Only the first time: a device plugged in later must not undo the choice of the user.
-	if (!get(selectedMidiInputMTC)) {
-		selectedMidiInputMTC.set(names.includes(DEFAULT_PORT) ? DEFAULT_PORT : DISABLED);
-	}
-	if (!get(selectedMidiInputSPP)) selectedMidiInputSPP.set(DISABLED);
 
 	const missing = new Set([get(selectedMidiInputMTC), get(selectedMidiInputSPP)]);
-	for (const name of [DISABLED, ...names]) missing.delete(name);
+	for (const name of ['', DISABLED, ...names]) missing.delete(name);
 	midiInputs.set([
+		...(names.length ? [] : [{ name: problem, value: '' }]),
 		{ name: DISABLED, value: DISABLED },
 		...names.map((name) => ({ name, value: name })),
 		// Kept in the list, so it's used again as soon as it comes back.
@@ -498,7 +508,14 @@ function showPorts(names: string[]): void {
 
 /** Starts everything. Browser only. Returns the function that stops it. */
 export function startSync(): () => void {
-	let names: string[] = [];
+	let names: string[] | null = null;
+	let problem = 'NO MIDI INPUT AVAILABLE';
+	const show = () => names && showPorts(names, problem);
+	const unavailable = (reason: string) => {
+		names = [];
+		problem = reason;
+		show();
+	};
 	const unsubscribe = [
 		syncModeIsMTC.subscribe((value) => {
 			if (value !== modeIsMTC) stop(performance.now());
@@ -512,14 +529,14 @@ export function startSync(): () => void {
 			detector.reset();
 			rate = null;
 			connectPorts();
-			if (names.length) showPorts(names);
+			show();
 		}),
 		selectedMidiInputSPP.subscribe(() => {
 			if (!modeIsMTC) stop(performance.now());
 			tempo.reset();
 			tempo.bpm = 0;
 			connectPorts();
-			if (names.length) showPorts(names);
+			show();
 		}),
 		alternativeMTCStartStop.subscribe((value) => (alternativeStartStop = value)),
 		mtcFrameRate.subscribe(setFormat),
@@ -531,13 +548,13 @@ export function startSync(): () => void {
 	if (isMidiSupported()) {
 		openMidi((available) => {
 			names = available;
-			showPorts(names);
+			show();
 		}).catch((error) => {
 			console.error('MIDI access failed:', error);
-			midiInputs.set([{ name: 'MIDI ACCESS NOT GRANTED', value: '' }]);
+			unavailable('MIDI ACCESS NOT GRANTED');
 		});
 	} else {
-		midiInputs.set([{ name: 'BROWSER WITHOUT WEB MIDI', value: '' }]);
+		unavailable('BROWSER WITHOUT WEB MIDI');
 	}
 
 	return () => {

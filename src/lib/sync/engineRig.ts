@@ -97,9 +97,12 @@ export interface Rig {
 	run(ms: number): Promise<void>;
 	/** Delivers a message now, or at a given time (ms). */
 	send(data: number[], time?: number, port?: string): void;
-	/** `jitter` gives the delay (ms) of each message, none by default. */
+	/** `jitter` gives the delay (ms) of a message that leaves at `time`, none by default. */
 	daw(
-		options?: Partial<DawOptions> & { clock?: boolean | 'same port'; jitter?: () => number }
+		options?: Partial<DawOptions> & {
+			clock?: boolean | 'same port';
+			jitter?: (time: number) => number;
+		}
 	): Daw;
 	/** Position of the DAW according to the engine, in seconds. */
 	position(): number;
@@ -178,7 +181,7 @@ export async function openRig({
 		run: async (ms) => void (await vi.advanceTimersByTimeAsync(ms)),
 		daw({ clock = spp, jitter = () => 0, ...options } = {}) {
 			const output = (port: string) => ({
-				send: (data: number[], time = performance.now()) => send(data, time + jitter(), port)
+				send: (data: number[], time = performance.now()) => send(data, time + jitter(time), port)
 			});
 			const timecode = output(PORT);
 			const daw = new Daw(
