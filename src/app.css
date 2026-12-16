@@ -1,7 +1,6 @@
 @import 'tailwindcss/base';
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
-@import 'video.js/dist/video-js.css';
 
 body {
 	transition: opacity 0.3s ease;
@@ -11,35 +10,149 @@ body.dragover {
 	opacity: 0.5;
 }
 
-/* Make the video relative, instead of absolute, so that
-   the parent container will size based on the video. Also,
-   note the max-height rule. Note the line-height 0 is to prevent
-   a small artifact on the bottom of the video.
- */
-.video-js.vjs-fluid,
-.video-js.vjs-16-9,
-.video-js.vjs-4-3,
-video.video-js,
-video.vjs-tech {
-	max-height: calc(100dvh - 12dvh) !important;
-	position: relative !important;
-	width: 100%;
-	min-width: 100% !important;
-	height: auto !important;
-	max-width: 100% !important;
-	padding-top: 0 !important;
-	line-height: 0;
-	/* background-color: transparent !important; */
-}
-
-/* Fix the control bar due to us resetting the line-height on the video-js */
-.vjs-control-bar {
-	line-height: 1;
-}
-
-.video-js .vjs-time-control {
+/* The player (Video.js 10 elements, see rightPane/VideoComponent.svelte): the video at its own
+   proportions, no taller than the window, and the controls always over its bottom edge. */
+#video-container media-container {
+	position: relative;
 	display: block;
+	container-type: inline-size;
+	line-height: 0;
+	background-color: #000;
 }
-.video-js .vjs-remaining-time {
+
+#video-container video {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: calc(100dvh - 12dvh);
+}
+
+.player-bar {
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	height: 3rem;
+	padding-inline: 0.25rem;
+	background-color: rgb(43 51 63 / 0.7);
+	color: #fff;
+	font-size: 0.875rem;
+	line-height: 1;
+	user-select: none;
+}
+
+.player-button {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 0.25rem;
+	cursor: pointer;
+}
+.player-button span {
+	display: contents;
+}
+.player-button svg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+.player-button[hidden] {
 	display: none;
+}
+.player-button[data-disabled] {
+	opacity: 0.5;
+	cursor: default;
+}
+.player-button:focus-visible,
+.player-slider:focus-within {
+	outline: 2px solid #fff;
+	outline-offset: -2px;
+}
+
+media-play-button:is(:not([data-paused]), [data-ended]) .player-play,
+media-play-button[data-paused] .player-pause,
+media-play-button:not([data-ended]) .player-restart,
+media-mute-button[data-volume-level='off'] .player-unmuted,
+media-mute-button:not([data-volume-level='off']) .player-muted,
+media-pip-button[data-pip] .player-pip-enter,
+media-pip-button:not([data-pip]) .player-pip-exit,
+media-fullscreen-button[data-fullscreen] .player-fs-enter,
+media-fullscreen-button:not([data-fullscreen]) .player-fs-exit {
+	display: none;
+}
+
+.player-time {
+	flex: none;
+	display: flex;
+	gap: 0.25rem;
+	padding-inline: 0.25rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.player-slider {
+	position: relative;
+	display: flex;
+	align-items: center;
+	height: 2.5rem;
+	margin-inline: 0.5rem;
+	cursor: pointer;
+	touch-action: none;
+}
+.player-progress {
+	flex: 1;
+	min-width: 3rem;
+}
+.player-volume {
+	flex: none;
+	width: 4.5rem;
+}
+.player-track {
+	position: relative;
+	width: 100%;
+	height: 0.3rem;
+	overflow: hidden;
+	border-radius: 0.15rem;
+	background-color: rgb(115 133 159 / 0.5);
+}
+.player-buffer,
+.player-fill {
+	position: absolute;
+	inset-block: 0;
+	left: 0;
+}
+.player-buffer {
+	width: var(--media-slider-buffer, 0%);
+	background-color: rgb(255 255 255 / 0.3);
+}
+.player-fill {
+	width: var(--media-slider-fill, 0%);
+	background-color: #fff;
+}
+.player-thumb {
+	position: absolute;
+	left: var(--media-slider-fill, 0%);
+	width: 0.8rem;
+	height: 0.8rem;
+	border-radius: 50%;
+	background-color: #fff;
+	translate: -50% 0;
+}
+.player-volume .player-thumb {
+	left: clamp(0.4rem, var(--media-slider-fill, 0%), calc(100% - 0.4rem));
+}
+
+/* Narrow players keep play, the seek bar, picture in picture and fullscreen. */
+@container (width < 32rem) {
+	.player-volume {
+		display: none;
+	}
+}
+@container (width < 22rem) {
+	.player-time {
+		display: none;
+	}
 }
