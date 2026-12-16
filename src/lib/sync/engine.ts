@@ -542,7 +542,10 @@ export function startSync(): () => void {
 		}),
 		alternativeMTCStartStop.subscribe((value) => (alternativeStartStop = value)),
 		mtcFrameRate.subscribe(setFormat),
-		videoAlwaysSync.subscribe((value) => (alwaysSync = value)),
+		videoAlwaysSync.subscribe((value) => {
+			alwaysSync = value;
+			if (value && hasPosition) chaser?.locate();
+		}),
 		videoOffsetMinutes.subscribe(updateOffset),
 		videoOffsetSeconds.subscribe(updateOffset)
 	];

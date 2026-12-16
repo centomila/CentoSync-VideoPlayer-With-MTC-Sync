@@ -305,6 +305,19 @@ describe('engine: MTC', () => {
 		expect(rig.video.seeks).toBeLessThanOrEqual(2);
 	});
 
+	it('"Always sync" switched on while the DAW is stopped brings the video back', async () => {
+		rig = await openRig();
+		const daw = rig.daw();
+		rig.set(rig.stores.videoAlwaysSync, false);
+		daw.locate(56);
+		await rig.run(500);
+		rig.video.currentTime = 3;
+		await rig.run(500);
+		rig.set(rig.stores.videoAlwaysSync, true);
+		await rig.run(500);
+		expect(rig.video.currentTime).toBeCloseTo(56, 1);
+	});
+
 	// The DAW crashes or is closed, the cable is unplugged, the computer sleeps: no Stop arrives.
 	it('the video plays forever when the DAW disappears', async () => {
 		rig = await openRig();
