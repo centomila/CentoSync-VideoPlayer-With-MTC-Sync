@@ -10,6 +10,7 @@
 	import DelayVideoInputNumber from './sidebar/videoSettings/DelayVideo-InputNumber.svelte';
 
 	import {
+		midiInputs,
 		sidebarIsVisible,
 		syncModeIsMTC,
 		selectedMidiInputMTC,
@@ -33,7 +34,10 @@
 
 	import Copyright from './sidebar/Copyright.svelte';
 
-	$: noPort = $selectedMidiInputMTC === 'DISABLED' && $selectedMidiInputSPP === 'DISABLED';
+	// The first of the list has no value when there is no MIDI at all
+	$: noPort =
+		$midiInputs[0]?.value === '' ||
+		($syncModeIsMTC ? $selectedMidiInputMTC : $selectedMidiInputSPP) === 'DISABLED';
 </script>
 
 {#if $sidebarIsVisible}

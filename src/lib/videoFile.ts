@@ -15,13 +15,14 @@ export function loadVideo(files: FileList | null | undefined): void {
 	}
 }
 
-/** Single letter shortcuts must not fire while typing, or with Ctrl+L, Cmd+H… */
+/** Single letter shortcuts must not fire while typing, with Ctrl+L, Cmd+H…, or behind a dialog. */
 export function isShortcut(event: KeyboardEvent, key: string): boolean {
 	const target = event.target as HTMLElement | null;
 	return (
 		event.key.toLowerCase() === key &&
 		!event.repeat &&
 		!(event.ctrlKey || event.metaKey || event.altKey) &&
+		!document.querySelector('.drawer, dialog[open]') &&
 		!target?.closest?.('input:not([type=checkbox], [type=radio], [type=file]), select, textarea')
 	);
 }

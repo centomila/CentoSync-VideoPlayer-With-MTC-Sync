@@ -216,3 +216,76 @@ test('widgets: the longest frame rate stays inside its box on a small screen', a
 	});
 	expect(spare).toBeGreaterThanOrEqual(1);
 });
+
+test('video: a file that the browser cannot play says so', async ({ page }) => {
+	await openApp(page);
+	const message = new Promise<string>((resolve) =>
+		page.once('dialog', (dialog) => {
+			resolve(dialog.message());
+			void dialog.accept();
+		})
+	);
+	await page
+		.locator('input[type=file]')
+		.first()
+		.setInputFiles({ name: 'prores.mov', mimeType: '', buffer: Buffer.from('not a video') });
+	expect(await message).toContain('prores.mov');
+});
+
+test('help: the shortcuts of the page behind are off', async ({ page }) => {
+	await openApp(page);
+	const button = await openHelp(page, 'General');
+	await page.keyboard.press('h');
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.drawer')).toHaveCount(0);
+	await expect(button).toBeFocused();
+	await expect(page.locator('aside')).toBeVisible();
+});
+
+test('help: it can be read in a narrow window', async ({ page }) => {
+	await page.setViewportSize({ width: 800, height: 800 });
+	await openApp(page);
+	await openHelp(page, 'General');
+	await expect
+		.poll(async () => (await page.getByTestId('drawer').boundingBox())!.width)
+		.toBeGreaterThan(360);
+});
+
+test('widgets: the BPM goes away with its port, also if the list is closed', async ({ page }) => {
+	await openApp(page);
+	await page.locator('#midi-inputs-spp').selectOption(PORT_2);
+	const widgets = page.getByRole('button', { name: 'Widgets', exact: true });
+	await widgets.click();
+	await page.getByLabel('Clock (BPM)').check();
+	await widgets.click();
+	await expect(page.getByLabel('Clock (BPM)')).toHaveCount(0);
+	await expect(page.locator('main').getByText('BPM')).toHaveCount(1);
+	await page.locator('#midi-inputs-spp').selectOption('DISABLED');
+	await expect(page.locator('main').getByText('BPM')).toHaveCount(0);
+});
+
+test('MIDI settings: red when the port of the chosen mode is missing', async ({ page }) => {
+	await openApp(page);
+	const title = page.getByText('MIDI Settings', { exact: true });
+	await expect(title).not.toHaveClass(/text-error/);
+	await page.getByText('SPP', { exact: true }).click();
+	await expect(title).toHaveClass(/text-error/);
+	await page.locator('#midi-inputs-spp').selectOption(PORT_2);
+	await expect(title).not.toHaveClass(/text-error/);
+});
+
+test('load: a saved port is shown also when MIDI is refused', async ({ page }) => {
+	await page.addInitScript(() => {
+		navigator.requestMIDIAccess = async () => {
+			throw new DOMException('Refused', 'NotAllowedError');
+		};
+		localStorage.setItem('selectedMidiInputMTC', 'My port');
+	});
+	await page.goto('/');
+	const port = page.locator('#midi-inputs-mtc');
+	await expect(port.locator('option:checked')).toHaveText('MIDI ACCESS NOT GRANTED');
+	await expect(page.getByText('MIDI Settings', { exact: true })).toHaveClass(/text-error/);
+	await page.getByTitle('Load configuration').click();
+	await expect(port.locator('option:checked')).toHaveText('My port (not connected)');
+	await expect(page.getByText('MIDI Settings', { exact: true })).toHaveClass(/text-error/);
+});

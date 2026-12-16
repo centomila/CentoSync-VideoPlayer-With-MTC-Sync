@@ -9,7 +9,7 @@
 	const drawerConfig = {
 		position: 'right' as const, // or 'left', 'top', or 'bottom'
 		rounded: 'rounded-xl',
-		width: 'w-1/3',
+		width: 'w-full md:w-1/2 xl:w-1/3',
 		padding: 'p-8'
 	};
 

@@ -32,6 +32,12 @@
 			URL.revokeObjectURL(url);
 		};
 	});
+
+	function cannotPlay() {
+		alert(
+			`This browser can't play "${$videoFile?.name}": its format or codec isn't supported, or the file is damaged.`
+		);
+	}
 </script>
 
 {#snippet icon(svg: string)}
@@ -42,7 +48,17 @@
 <div id="video-container" class="mx-auto my-auto w-full">
 	<video-player>
 		<media-container class="player">
-			<video bind:this={videoElement} id="my-video" {src} preload="auto" muted playsinline></video>
+			<!-- With a known sound and an unknown picture there is no error, only a black video -->
+			<video
+				bind:this={videoElement}
+				id="my-video"
+				{src}
+				preload="auto"
+				muted
+				playsinline
+				onerror={cannotPlay}
+				onloadedmetadata={() => videoElement.videoWidth === 0 && cannotPlay()}
+			></video>
 			{#if icons}
 				<media-gesture type="tap" action="togglePaused" pointer="mouse"></media-gesture>
 				<media-gesture type="doubletap" action="toggleFullscreen" pointer="mouse"></media-gesture>

@@ -5,6 +5,7 @@
 	import ElapsedFramesDiv from './tempoWidgets/ElapsedFramesDiv.svelte';
 	import {
 		bpmComponent,
+		selectedMidiInputSPP,
 		midiTimecodeComponent,
 		elapsedFramesComponent,
 		trackPositionComponent,
@@ -16,9 +17,10 @@
 	const cell =
 		'border-surface-300-600-token flex-auto max-w-md border-r first:border-l-0 last:border-r-0 py-2 lg:px-4';
 
+	$: bpmVisible = $bpmComponent && $selectedMidiInputSPP !== 'DISABLED';
 	$: visible =
 		$trackPositionComponent ||
-		$bpmComponent ||
+		bpmVisible ||
 		($syncModeIsMTC && ($midiTimecodeComponent || $elapsedFramesComponent));
 </script>
 
@@ -38,7 +40,7 @@
 			<TrackPositionDiv />
 		</div>
 	{/if}
-	{#if $bpmComponent}
+	{#if bpmVisible}
 		<div class={cell} transition:fade={{ delay: 0, duration: 150 }}>
 			<BpmDiv />
 		</div>
