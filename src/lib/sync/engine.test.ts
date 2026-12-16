@@ -199,6 +199,26 @@ describe('engine: MTC', () => {
 		expect(Math.abs(error(daw))).toBeLessThan(0.05);
 	});
 
+	// 00:03:22:23 is both the beginning and the end of that second: the position at Start is 1 s off
+	it('the lead is removed at the end of a second, with the 29 FPS of Bitwig', async () => {
+		rig = await openRig();
+		const daw = rig.daw({ rate: 2, format: '29.97 Bitwig', lead: 53 });
+		daw.locate(140);
+		daw.play();
+		await rig.run(6000);
+		daw.stop();
+		await rig.run(500);
+		for (const position of [135.98, 202.97, 116.99, 5.99, 119.99]) {
+			daw.locate(position);
+			await rig.run(300);
+			daw.play();
+			await rig.run(2000);
+			expect(Math.abs(error(daw))).toBeLessThan(0.035);
+			daw.stop();
+			await rig.run(400);
+		}
+	});
+
 	// Bitwig sends a full frame at every loop, and each one restarts the measure of the rate, that
 	// needs about 6 s without interruptions: in a loop of 2 or 4 bars it never ends. Here 29.97 non
 	// drop travels with the code of 30, one hour into the project: the video is 3.6 s off.

@@ -114,12 +114,14 @@ const fullFramePosition = (timecode: MtcTimecode) => {
 };
 const target = () => clock.at(performance.now()) + offset;
 
-/** The position at Start was wrong or missing: the quarter frames began within 2 frames of it. */
+/**
+ * The position at Start was wrong or missing: the quarter frames began with the playback, so they tell
+ * the lead, up to the 2 frames that some DAWs wait for.
+ */
 function leadFromEarly(): number {
-	const margin = 2 / format.fps;
-	if (early <= margin || early > MAX_LEAD) return 0;
-	const known = knownLead > early - 0.01 && knownLead < early + margin + 0.01;
-	return known ? knownLead : early + margin / 2;
+	if (early > MAX_LEAD) return 0;
+	const known = knownLead > early - 0.01 && knownLead < early + 2 / format.fps + 0.01;
+	return known ? knownLead : early;
 }
 
 // --- Transport -------------------------------------------------------------------------------
