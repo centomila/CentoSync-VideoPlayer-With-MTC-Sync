@@ -8,6 +8,10 @@ MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `maste
 
 - The MTC rate code is only a first guess: DAWs send other rates under the same four codes. `FormatDetector` learns the real one from the pace of the messages (5 s) and from how the numbers change; the user can also choose it (`mtcFrameRate`). To support another oddity, add a format in `frameRate.ts` and a case in the tests: never special-case a DAW in `engine.ts`.
 
+## Limits of the tempo estimate
+
+- A change below 1% made just before Play takes four beats to be told from the jitter of the clock (`noise` in `tempo.ts`): in SPP the video moves to the right place then.
+
 ## Measured on Chrome's player
 
 - After a seek `currentTime` goes on for some 25 ms, then waits about 40 ms for the player: it's true only after `SETTLE_TIME`. `VideoChaser` learns this delay (`startDelay`) and seeks ahead of it: don't correct the speed before, it spoils the measure.
@@ -21,6 +25,7 @@ MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `maste
 - Full frame positions are rounded down to the frame: up to one frame of error when starting from a point that isn't on a frame. MTC doesn't carry more.
 - MIDI clock also runs while stopped.
 - "29 FPS" is 29.97 with the drop frame code, but nothing is dropped: seconds are real time, the frame number is the count of 29.97 fps frames modulo 30. So they change at different moments (01:08:27, 01:09:29, 01:09:01). It's the format `29.97 Bitwig`.
+- Without its SPP button it sends only Start, from any position.
 - SPP: at a jump it sends Stop, pointer, Continue. At the end of a loop sometimes it does, sometimes it sends nothing at all: loops can only be followed with MTC.
 
 `Daw` in `tools/midi-sender/daw.ts` reproduces the first two with `lead` and `returnTo`.

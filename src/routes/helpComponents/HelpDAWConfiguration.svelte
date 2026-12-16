@@ -79,7 +79,14 @@
 				/>
 
 				<h4 class="h4 font-bold">Song Position Pointer (SPP)</h4>
-				<p>SPP Mode is not recommended when MTC is available.</p>
+				<p>
+					SPP Mode is not recommended when MTC is available: Bitwig Studio doesn't always signal the
+					loops in this mode.
+				</p>
+				<p>
+					Enable <b>MIDI Clock</b>, <b>MIDI Clock Start/Stop messages</b> and <b>SPP</b> on the
+					port: without <b>SPP</b>, the video always starts from 0.
+				</p>
 
 				<LightBoxCustom imgSrc="./Bitwig-Help-SPP.png" imgAlt="Bitwig Studio SPP Mode" />
 			</svelte:fragment>
