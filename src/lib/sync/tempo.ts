@@ -5,8 +5,13 @@ const WINDOW = BEAT * 16;
 /** Clocks needed before the tempo is precise enough to place a Song Position Pointer. */
 const LOCK = BEAT * 4;
 
+/** Relative difference from the known tempo that can still be MIDI jitter, for n clocks. */
+const noise = (n: number) => (n <= LOCK ? 0.01 : n <= LOCK * 2 ? 0.0005 : 0.0001);
+
 export class TempoEstimator {
 	bpm = 0;
+	/** The last change happened in the stream: before it the tempo was really another. */
+	changedInStream = false;
 	private times: number[] = [];
 	private sinceEstimate = 0;
 
@@ -14,9 +19,20 @@ export class TempoEstimator {
 		return this.bpm > 0 && this.times.length > LOCK;
 	}
 
+	/** The whole window is measured: it doesn't get more precise than this. */
+	get settled(): boolean {
+		return this.bpm > 0 && this.times.length > WINDOW;
+	}
+
 	reset(): void {
 		this.times = [];
 		this.sinceEstimate = 0;
+	}
+
+	/** The song starts: a tempo chosen while stopped must not be averaged with the previous one. */
+	restart(): void {
+		this.reset();
+		this.changedInStream = false;
 	}
 
 	/** Adds a clock received at `time` (ms). Returns true when `bpm` changed. */
@@ -32,13 +48,24 @@ export class TempoEstimator {
 	}
 
 	private estimate(): boolean {
-		const overall = slope(this.times);
-		const recent = slope(this.times.slice(-BEAT - 1));
-		// Forget the old tempo as soon as the last beat clearly disagrees with the window.
-		if (Math.abs(recent / overall - 1) > 0.01) this.times = this.times.slice(-BEAT - 1);
-		else if (this.times.length > WINDOW) this.times = this.times.slice(-WINDOW);
+		// Forget the old tempo as soon as the last beats clearly disagree with the ones before: the
+		// last one for large changes, the last four for small ones.
+		for (const [count, difference] of [
+			[BEAT, 0.01],
+			[LOCK, 0.001]
+		]) {
+			const before = this.times.slice(0, -count);
+			if (before.length <= BEAT * 2 && count === LOCK) continue;
+			const recent = slope(this.times.slice(-count - 1));
+			const overall = slope(count === LOCK ? before : this.times);
+			if (Math.abs(recent / overall - 1) <= difference) continue;
+			this.times = this.times.slice(-count - 1);
+			this.changedInStream = true;
+		}
+		if (this.times.length > WINDOW + BEAT) this.times = this.times.slice(-WINDOW - 1);
 
 		const exact = 60000 / (slope(this.times) * BEAT);
+		if (this.bpm && Math.abs(exact / this.bpm - 1) < noise(this.times.length)) return false;
 		const whole = Math.round(exact);
 		// The shorter the window, the larger the error caused by MIDI jitter.
 		const tolerance = this.times.length > LOCK ? 0.02 : 0.3;

@@ -8,6 +8,8 @@ const CORRECT_END = 0.002;
 /** Time constant of the correction (s) and its maximum speed change. */
 const CORRECT_TIME = 0.4;
 const MAX_SPEED_CHANGE = 0.25;
+/** Slow files (4K with few key frames, network disks) need more than a second for a seek. */
+const MAX_SEEK_LATENCY = 5;
 /** Timestamps in files are rounded: aim just inside the frame instead of at its edge. */
 const FRAME_EDGE = 0.001;
 
@@ -20,6 +22,7 @@ export class VideoChaser {
 	private seekLatency = 0.05;
 	private correcting = false;
 	private ownPlay = false;
+	private ownPause = false;
 	private abort = new AbortController();
 
 	constructor(
@@ -35,6 +38,9 @@ export class VideoChaser {
 		on('loadedmetadata', () => this.onLoaded());
 		on('play', () => this.onPlay());
 		on('pause', () => {
+			const own = this.ownPause;
+			this.ownPause = false;
+			if (own) return;
 			// Not when a stop was followed at once by a start: the event arrives after both.
 			if (this.running && video.paused && !video.ended && this.inRange()) this.suspended = true;
 		});
@@ -56,7 +62,7 @@ export class VideoChaser {
 		this.running = false;
 		this.suspended = false;
 		this.setSpeed(1);
-		this.video.pause();
+		this.pause();
 		if (this.enforced()) this.seek(this.target() + FRAME_EDGE);
 		else this.pendingSeek = null;
 	}
@@ -112,8 +118,15 @@ export class VideoChaser {
 	/** Waits on the first or last frame while the target is outside the video. */
 	private hold(): void {
 		this.setSpeed(1);
-		this.video.pause();
+		this.pause();
 		this.seek(this.target());
+	}
+
+	/** The event arrives later, when the target may be inside the video again. */
+	private pause(): void {
+		if (this.video.paused) return;
+		this.ownPause = true;
+		this.video.pause();
 	}
 
 	private seekAndPlay(): void {
@@ -144,7 +157,7 @@ export class VideoChaser {
 
 	private onSeeked(): void {
 		if (this.seekStarted) {
-			const latency = Math.min(0.5, (performance.now() - this.seekStarted) / 1000);
+			const latency = Math.min(MAX_SEEK_LATENCY, (performance.now() - this.seekStarted) / 1000);
 			if (this.running) this.seekLatency += (latency - this.seekLatency) * 0.3;
 			this.seekStarted = 0;
 		}
@@ -153,6 +166,7 @@ export class VideoChaser {
 
 	private onLoaded(): void {
 		this.pendingSeek = null;
+		this.ownPause = false;
 		if (this.running) this.start();
 		else if (this.enforced()) this.seek(this.target() + FRAME_EDGE);
 	}

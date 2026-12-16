@@ -48,8 +48,22 @@ export const findFormat = (name: string) => FORMATS.find((item) => item.name ===
 
 /** 24 and 23.976 are 0.1% apart: the measure must be much closer than that to one of them. */
 const TOLERANCE = 0.0002;
-const MIN_WINDOW = 5000;
-const MAX_WINDOW = 20000;
+/**
+ * Precision needed, as the spread of the messages over time (ms²): 5 s without interruptions. In a
+ * loop each turn is a stretch on its own, and their spreads add up.
+ */
+const MIN_SPREAD = 1.25e9;
+const MAX_SPREAD = 64 * MIN_SPREAD;
+/** Frame numbers in a second, by rate code */
+const BASES = [24, 25, 30, 30];
+
+/** Is it the timecode after the previous one, that is 2 frames later? Up to 4 with drop frame. */
+function follows(previous: MtcTimecode, { seconds, frames, rate }: MtcTimecode): boolean {
+	const base = BASES[rate];
+	const ahead = (frames - previous.frames + base) % base;
+	const second = (seconds - previous.seconds + 60) % 60;
+	return rate === previous.rate && ahead >= 2 && ahead <= 4 && second <= 1;
+}
 
 /** Learns the format behind each rate code, from the pace of the messages and the numbers used. */
 export class FormatDetector {
@@ -60,19 +74,22 @@ export class FormatDetector {
 	/** The last change of second came without a restart of the frame number. */
 	private slipped = false;
 
-	// Least squares of message number over time
+	// Least squares of message number over time: current stretch, and sum of the previous ones
+	private code = -1;
 	private first = 0;
 	private count = 0;
 	private sumT = 0;
 	private sumTT = 0;
-	private sumN = 0;
 	private sumTN = 0;
+	private spread = 0;
+	private product = 0;
 
 	/** Another DAW, maybe: forget everything. */
 	reset(): void {
 		this.fps = [];
 		this.drop = [];
 		this.realSeconds = [];
+		this.forget();
 		this.interrupt();
 	}
 
@@ -80,7 +97,37 @@ export class FormatDetector {
 	interrupt(): void {
 		this.previous = null;
 		this.slipped = false;
-		this.count = this.sumT = this.sumTT = this.sumN = this.sumTN = 0;
+		this.closeStretch();
+	}
+
+	private forget(): void {
+		this.count = this.sumT = this.sumTT = this.sumTN = 0;
+		this.spread = this.product = 0;
+	}
+
+	private closeStretch(): void {
+		this.measure();
+		if (this.count > 1) {
+			this.spread += this.currentSpread();
+			this.product += this.currentProduct();
+		}
+		this.count = this.sumT = this.sumTT = this.sumTN = 0;
+	}
+
+	private currentSpread = () => this.sumTT - (this.sumT * this.sumT) / this.count;
+	// The sum of the message numbers from 0 is count * (count - 1) / 2
+	private currentProduct = () => this.sumTN - (this.sumT * (this.count - 1)) / 2;
+
+	private measure(): void {
+		if (this.count < 2) return;
+		const spread = this.spread + this.currentSpread();
+		if (spread < MIN_SPREAD) return;
+		const fps = (((this.product + this.currentProduct()) / spread) * 1000) / 4;
+		const match = CANDIDATES[Math.min(this.code, 2)].find(
+			(item) => Math.abs(fps / item.fps - 1) < TOLERANCE
+		);
+		if (match) this.fps[this.code] = match.fps;
+		if (match || spread > MAX_SPREAD) this.forget();
 	}
 
 	format(code: number): FrameFormat {
@@ -98,34 +145,27 @@ export class FormatDetector {
 
 	/** One more quarter frame, in sequence, at a time in ms. */
 	quarterFrame(time: number, code: number): void {
+		if (code !== this.code) this.forget();
+		this.code = code;
 		if (this.count === 0) this.first = time;
 		const t = time - this.first;
 		const n = this.count++;
 		this.sumT += t;
 		this.sumTT += t * t;
-		this.sumN += n;
 		this.sumTN += t * n;
 		// Every two seconds or so
-		if (t < MIN_WINDOW || this.count % 240) return;
-
-		const slope =
-			(this.count * this.sumTN - this.sumT * this.sumN) /
-			(this.count * this.sumTT - this.sumT * this.sumT);
-		const fps = (slope * 1000) / 4;
-		const match = CANDIDATES[Math.min(code, 2)].find(
-			(item) => Math.abs(fps / item.fps - 1) < TOLERANCE
-		);
-		if (match) this.fps[code] = match.fps;
-		if (match || t > MAX_WINDOW) {
-			this.count = this.sumT = this.sumTT = this.sumN = this.sumTN = 0;
-		}
+		if (this.count % 240 === 0) this.measure();
 	}
 
 	/** A timecode received: the change of minute tells if there are dropped numbers. */
 	timecode(timecode: MtcTimecode): void {
 		const { previous } = this;
 		this.previous = timecode;
-		if (previous && timecode.rate >= 2) this.compareSeconds(previous, timecode);
+		if (previous && !follows(previous, timecode)) {
+			// A jump or a loop, that the sequence of the pieces doesn't show
+			this.closeStretch();
+			this.slipped = false;
+		} else if (previous && timecode.rate >= 2) this.compareSeconds(previous, timecode);
 		if (timecode.rate < 2 || timecode.seconds !== 0 || timecode.minutes % 10 === 0) return;
 		if (timecode.frames < 2) this.drop[timecode.rate] = false;
 		else if (timecode.frames < 4 && previous?.seconds === 59 && previous.frames >= 28) {

@@ -42,6 +42,15 @@ const FULL_FRAME_WAIT = 200;
 /** Quarter frames farther apart than this (ms) belong to different playbacks. */
 const QUARTER_FRAME_GAP = 100;
 const DEFAULT_BPM = 120;
+/** The DAW sent timecode or clock, then nothing for this long (ms): closed, unplugged, crashed. */
+const SILENCE = 2000;
+/**
+ * Timecode advancing for this long (ms) without a Start: the playback began before we listened. It's
+ * longer than any lead, that is timecode on its way to a Start.
+ */
+const JOIN_TIME = MAX_LEAD * 1000 + 500;
+/** Timecode still on its way when Stop arrives (ms), with "Alternative Start/Stop". */
+const STOP_TAIL = 200;
 
 const clock = new MasterClock();
 const quarterFrames = new QuarterFrameDecoder();
@@ -68,8 +77,17 @@ let firstQuarterFrame = 0;
 let early = 0;
 /** Advance of the timecode on the transport messages (s), null until measured after a Start. */
 let lead: number | null = 0;
+/** The last one measured: it belongs to the project, so it's good also for the next time */
+let knownLead = 0;
+/** Last message (ms) that only a DAW that plays sends, 0 if none in this playback */
+let lastSign = 0;
+let lastStop = -Infinity;
+/** First timecode of a sequence received while stopped */
+let joining: { position: number; time: number } | null = null;
 /** Last full frame, until quarter frames say more */
 let lastFullFrame: MtcTimecode | null = null;
+/** The DAW already jumped, while its Start was still on its way */
+let jumpedBeforeStart = false;
 /** Where and when this playback started, to read it again if the format turns out to be another */
 let origin: { timecode: MtcTimecode; time: number } | null = null;
 /** Full frame received during playback, waiting to know what it means. */
@@ -86,6 +104,12 @@ const bpm = () => tempo.bpm || DEFAULT_BPM;
 /** `near`: expected position in seconds, if any. */
 const toSeconds = (timecode: MtcTimecode, elapsed = 0, near = 0) =>
 	(timecodeToFrames(timecode, format, near * format.fps - elapsed) + elapsed) / format.fps;
+/** With real seconds, a frame that began in the previous second is known to be past the change. */
+const fullFramePosition = (timecode: MtcTimecode) => {
+	const { hours, minutes, seconds } = timecode;
+	const position = toSeconds(timecode);
+	return format.realSeconds ? Math.max(position, (hours * 60 + minutes) * 60 + seconds) : position;
+};
 const target = () => clock.at(performance.now()) + offset;
 
 // --- Transport -------------------------------------------------------------------------------
@@ -100,8 +124,8 @@ function locate(position: number, time: number): void {
 function start(time: number): void {
 	hasPosition = true;
 	clock.start(time);
-	// Already locked on the tempo: from here on elapsed time is the truth, also if tempo changes.
-	if (tempo.locked) spp = null;
+	lastSign = 0;
+	joining = null;
 	chaser?.start();
 	startTimer();
 	requestPublish();
@@ -111,6 +135,11 @@ function stop(time: number): void {
 	sppSinceStop = false;
 	spp = null;
 	waitingFirstClock = false;
+	joining = null;
+	// What comes next is another playback, also if it comes at once
+	quarterFrames.reset();
+	detector.interrupt();
+	lastQuarterFrame = -Infinity;
 	if (clock.running) {
 		clock.stop(time);
 		// The place where the DAW went back to, already announced
@@ -144,6 +173,10 @@ function update(now: number): void {
 		stop(lastQuarterFrame);
 		return;
 	}
+	if (lastSign && now - lastSign > SILENCE) {
+		stop(lastSign);
+		return;
+	}
 	if (pendingLocate && now - pendingLocate.time > FULL_FRAME_WAIT + (lead ?? 0) * 1000) {
 		const { position, time } = pendingLocate;
 		pendingLocate = null;
@@ -160,37 +193,58 @@ function onTimecodePort(data: Uint8Array, time: number): void {
 			quarterFrames.push(data[1]);
 			if (time - lastQuarterFrame > QUARTER_FRAME_GAP) firstQuarterFrame = time;
 			lastQuarterFrame = time;
-			if (!quarterFrames.inSequence) detector.interrupt();
+			if (!quarterFrames.inSequence) {
+				detector.interrupt();
+				joining = null;
+			}
+			if (alternativeStartStop && quarterFrames.reversed > 3 && clock.running) {
+				stop(time);
+				return;
+			}
 			const { timecode } = quarterFrames;
 			if (!timecode) return;
 			rate = timecode.rate;
 			detector.quarterFrame(time, rate);
 			if (quarterFrames.complete) detector.timecode(timecode);
 			updateFormat(rate, time);
-			lastFullFrame = null;
+			// Before Start it still tells where the playback will begin
+			if (clock.running) lastFullFrame = null;
 			const position = toSeconds(timecode, quarterFrames.elapsed, clock.at(time));
 			if (clock.running) {
 				pendingLocate = null;
+				lastSign = time;
 				if (lead === null) {
 					const advance = position - clock.at(time);
-					// Up to a frame it's only the rounding of the full frame message. And it can't be more
-					// than the time the quarter frames arrived before Start: they begin within 2 frames.
+					// Up to a frame it's only the rounding of the full frame message. Without one, the
+					// position may be old: then the lead can't be more than the time the quarter frames
+					// arrived before Start (they begin within 2 frames).
 					const rounding = 1 / format.fps + 0.003;
-					const limit = Math.min(MAX_LEAD, early + 2 / format.fps + 0.01);
+					const limit = origin ? MAX_LEAD : Math.min(MAX_LEAD, early + 2 / format.fps + 0.01);
 					lead = advance > rounding && advance < limit ? advance : 0;
+					knownLead = lead;
 				}
 				clock.observe(position - lead, time);
 				update(performance.now());
 			} else if (alternativeStartStop) {
+				if (time - lastStop < STOP_TAIL) return;
 				lead = 0;
 				clock.locate(position, time);
+				start(time);
+			} else if (!joining) {
+				joining = { position, time };
+			} else if (time - joining.time > JOIN_TIME) {
+				const played = position - joining.position - (time - joining.time) / 1000;
+				joining = null;
+				if (Math.abs(played) > 0.1) return;
+				lead = knownLead;
+				clock.locate(position - lead, time);
 				start(time);
 			}
 			return;
 		}
 		case 0xf0: {
 			// FL Studio and others without transport messages are followed by quarter frames only.
-			if (alternativeStartStop) return;
+			if (alternativeStartStop && clock.running) return;
 			const timecode = parseFullFrame(data);
 			if (!timecode) return;
 			// Some senders leave the rate at 0 (24 fps): believe the quarter frames, if any.
@@ -201,10 +255,12 @@ function onTimecodePort(data: Uint8Array, time: number): void {
 			origin = null;
 			lastFullFrame = timecode;
 			updateFormat(timecode.rate, time);
-			const position = toSeconds(timecode);
+			jumpedBeforeStart = !clock.running && time - lastQuarterFrame < QUARTER_FRAME_GAP;
+			const position = fullFramePosition(timecode);
 			if (clock.running) {
 				// A jump, the end of a loop, or the return after a Stop still to come: the quarter
 				// frames that follow, or the Stop, will tell.
+				lead ??= knownLead;
 				pendingLocate = { position, time };
 				clock.unlock();
 			} else {
@@ -224,7 +280,7 @@ function updateFormat(code: number, time: number): void {
 	format = next;
 	// The same numbers are now another position: not jitter, also if it's close.
 	if (origin && clock.running) {
-		clock.locate(toSeconds(origin.timecode) + (time - origin.time) / 1000, time);
+		clock.locate(fullFramePosition(origin.timecode) + (time - origin.time) / 1000, time);
 		lead = null;
 	}
 	clock.unlock();
@@ -254,7 +310,8 @@ function onClockPort(data: Uint8Array, time: number): void {
 			sppSinceStop = true;
 			sppTime = time;
 			locate(sppToSeconds(spp, bpm()), time);
-			if (clock.running && tempo.locked) spp = null;
+			// The tempo is already certain: from here on elapsed time is the truth, also if it changes.
+			if (clock.running && tempo.settled) spp = null;
 			return;
 		default:
 			if (!modeIsMTC) onTransport(data[0], time);
@@ -265,11 +322,25 @@ function onTransport(status: number, time: number): void {
 	if (status === 0xfa || status === 0xfb) {
 		const playing = time - lastQuarterFrame < QUARTER_FRAME_GAP;
 		early = playing ? (time - firstQuarterFrame) / 1000 : 0;
+		lead = null;
+		const { timecode } = quarterFrames;
+		if (playing && jumpedBeforeStart) {
+			// The position is already that of the jump: the timecode can't be compared with it
+			lead = knownLead ||= Math.min(early, MAX_LEAD);
+			lastFullFrame = null;
+		} else if (playing && timecode && lastFullFrame && !clock.running) {
+			// A lead so long that there is already a whole timecode: it can be measured at once
+			const position =
+				toSeconds(timecode, quarterFrames.elapsed) + (time - lastQuarterFrame) / 1000;
+			const advance = position - clock.at(time);
+			if (advance > 0 && advance < MAX_LEAD) knownLead = advance;
+		}
 		quarterFrames.reset();
 		lastQuarterFrame = time;
-		lead = null;
+		jumpedBeforeStart = false;
 		origin = lastFullFrame && { timecode: lastFullFrame, time };
 		lastFullFrame = null;
+		tempo.restart();
 	}
 	if (status === 0xfa) {
 		if (!modeIsMTC) {
@@ -289,6 +360,7 @@ function onTransport(status: number, time: number): void {
 		}
 		start(time);
 	} else if (status === 0xfc) {
+		lastStop = time;
 		stop(time);
 	}
 }
@@ -296,6 +368,7 @@ function onTransport(status: number, time: number): void {
 function onClock(time: number): void {
 	const tempoChanged = tempo.push(time);
 	if (!modeIsMTC) {
+		if (clock.running) lastSign = time;
 		if (waitingFirstClock) {
 			// The song starts with the first clock after Start, not with Start itself.
 			waitingFirstClock = false;
@@ -304,7 +377,12 @@ function onClock(time: number): void {
 				sppTime = time;
 			}
 		}
-		if (tempoChanged && spp !== null) relocateFromSpp(time);
+		if (spp !== null) {
+			// Changed while playing: what was played before was at the old tempo
+			if (clock.running && tempo.changedInStream) spp = null;
+			else if (tempoChanged) relocateFromSpp(time);
+			else if (clock.running && tempo.settled) spp = null;
+		}
 		update(performance.now());
 	}
 	if (tempoChanged) requestPublish();
@@ -315,7 +393,7 @@ function relocateFromSpp(time: number): void {
 	if (spp === null) return;
 	const elapsed = clock.running ? (time - sppTime) / 1000 : 0;
 	locate(sppToSeconds(spp, bpm()) + elapsed, time);
-	if (clock.running && tempo.locked) spp = null;
+	if (clock.running && tempo.settled) spp = null;
 }
 
 // --- Interface -------------------------------------------------------------------------------

@@ -67,6 +67,8 @@ export class QuarterFrameDecoder {
 	inSequence = false;
 	/** The last message completed a timecode. */
 	complete = false;
+	/** Pieces received in reverse order, one after the other: rewind. */
+	reversed = 0;
 	private nibbles = new Uint8Array(8);
 	private last = -1;
 	private sequence = 0;
@@ -76,13 +78,16 @@ export class QuarterFrameDecoder {
 		this.sequence = 0;
 		this.timecode = null;
 		this.inSequence = this.complete = false;
+		this.reversed = 0;
 	}
 
 	push(data: number): void {
 		const piece = (data >> 4) & 7;
+		const reversed = this.last >= 0 && piece === ((this.last + 7) & 7) ? this.reversed + 1 : 0;
 		const inSequence = this.last >= 0 && piece === ((this.last + 1) & 7);
 		// Lost message, jump, or reverse playback: wait for a new complete sequence.
 		if (!inSequence) this.reset();
+		this.reversed = reversed;
 		this.inSequence = inSequence;
 		this.last = piece;
 		this.nibbles[piece] = data & 0xf;
