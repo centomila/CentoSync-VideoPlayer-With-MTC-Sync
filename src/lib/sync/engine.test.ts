@@ -284,6 +284,27 @@ describe('engine: MTC', () => {
 		expect(rig.video.seeks).toBe(0);
 	});
 
+	// The second seek must already land on the target, whether the file became slower or quicker
+	it.each([
+		[30, 1000],
+		[30, 3000],
+		[3000, 30]
+	])('after seeks of %i ms, two of %i ms are enough', async (before, after) => {
+		rig = await openRig({ seekTime: before });
+		const daw = rig.daw();
+		daw.locate(100);
+		daw.play();
+		await rig.run(1000);
+		daw.locate(200);
+		await rig.run(40000);
+		rig.video.seeks = 0;
+		rig.video.seekTime = after;
+		daw.locate(400);
+		await rig.run(2 * after + 400);
+		expect(Math.abs(error(daw))).toBeLessThan(0.1);
+		expect(rig.video.seeks).toBeLessThanOrEqual(2);
+	});
+
 	// The DAW crashes or is closed, the cable is unplugged, the computer sleeps: no Stop arrives.
 	it('the video plays forever when the DAW disappears', async () => {
 		rig = await openRig();

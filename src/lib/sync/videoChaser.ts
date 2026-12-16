@@ -196,12 +196,18 @@ export class VideoChaser {
 		if (this.seekStarted) {
 			const latency = Math.min(MAX_SEEK_LATENCY, (performance.now() - this.seekStarted) / 1000);
 			if (this.running) {
-				this.seekLatency += (latency - this.seekLatency) * 0.3;
+				// So different that the next seek would miss too: believed at once, else with slow files
+				// it takes many seeks to learn it
+				const change = latency - this.seekLatency;
+				this.seekLatency += change * (Math.abs(change) > SEEK_THRESHOLD / 2 ? 1 : 0.3);
 				this.settling = performance.now();
 			}
 			this.seekStarted = 0;
 		}
-		if (this.pendingSeek !== null) this.seek(this.pendingSeek);
+		if (this.pendingSeek === null) return;
+		// The target moved on while the video was busy
+		if (this.running && !this.video.paused && this.inRange()) this.seekAhead();
+		else this.seek(this.pendingSeek);
 	}
 
 	private onLoaded(): void {
