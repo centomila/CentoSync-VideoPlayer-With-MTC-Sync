@@ -19,13 +19,16 @@ export class FakeVideo extends EventTarget {
 	constructor(
 		public duration = 7200,
 		/** Time needed by a seek (ms) */
-		public seekTime = 30
+		public seekTime = 30,
+		/** Time lost when it starts to move (ms): about 40 in Chrome */
+		public startDelay = 0
 	) {
 		super();
 	}
 
 	private settle(): void {
 		const now = performance.now();
+		if (now < this.since) return;
 		if (!this.paused && !this.seeking) {
 			this.position = Math.min(
 				this.duration,
@@ -54,7 +57,7 @@ export class FakeVideo extends EventTarget {
 		this.seeking = true;
 		this.seeks++;
 		setTimeout(() => {
-			this.since = performance.now();
+			this.since = performance.now() + this.startDelay;
 			this.seeking = false;
 			this.dispatchEvent(new Event('seeked'));
 		}, this.seekTime);
@@ -73,6 +76,7 @@ export class FakeVideo extends EventTarget {
 		if (!this.paused) return;
 		this.settle();
 		this.paused = false;
+		this.since = performance.now() + this.startDelay;
 		this.emit('play');
 	}
 
@@ -104,7 +108,12 @@ export interface Rig {
 }
 
 /** Each rig is a page just opened: the state of the engine's modules is new. */
-export async function openRig({ spp = false, duration = 7200, seekTime = 30 } = {}): Promise<Rig> {
+export async function openRig({
+	spp = false,
+	duration = 7200,
+	seekTime = 30,
+	startDelay = 0
+} = {}): Promise<Rig> {
 	vi.resetModules();
 	vi.useFakeTimers({
 		toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date']
@@ -148,7 +157,7 @@ export async function openRig({ spp = false, duration = 7200, seekTime = 30 } = 
 	}
 	const stopSync = engine.startSync();
 	await vi.advanceTimersByTimeAsync(50);
-	const video = new FakeVideo(duration, seekTime);
+	const video = new FakeVideo(duration, seekTime, startDelay);
 	const detach = engine.attachVideo(video as unknown as HTMLVideoElement);
 
 	// The interface is updated some milliseconds ago: remember when.

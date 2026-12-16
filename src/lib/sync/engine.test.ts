@@ -146,6 +146,27 @@ describe('engine: MTC', () => {
 		}
 	});
 
+	// The player needs some hundredths of a second to move: without knowing it, the video was late
+	// for almost a second after each seek, until a higher speed made up for it.
+	it('the delay of the player is learned, and the next starts are on time', async () => {
+		rig = await openRig({ startDelay: 40 });
+		const daw = rig.daw({ lead: 50 });
+		daw.locate(5);
+		for (let i = 0; i < 5; i++) {
+			daw.play();
+			await rig.run(1500);
+			daw.stop();
+			await rig.run(500);
+		}
+		daw.play();
+		// 60 ms are the advance of the simulated messages, 50 the lead
+		await rig.run(60 + 50 + 100);
+		for (let i = 0; i < 20; i++) {
+			expect(Math.abs(error(daw))).toBeLessThan(0.015);
+			await rig.run(50);
+		}
+	});
+
 	// Bitwig sends a full frame at every loop, and each one restarts the measure of the rate, that
 	// needs about 6 s without interruptions: in a loop of 2 or 4 bars it never ends. Here 29.97 non
 	// drop travels with the code of 30, one hour into the project: the video is 3.6 s off.

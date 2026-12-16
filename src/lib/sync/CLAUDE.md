@@ -8,6 +8,11 @@ MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `maste
 
 - The MTC rate code is only a first guess: DAWs send other rates under the same four codes. `FormatDetector` learns the real one from the pace of the messages (5 s) and from how the numbers change; the user can also choose it (`mtcFrameRate`). To support another oddity, add a format in `frameRate.ts` and a case in the tests: never special-case a DAW in `engine.ts`.
 
+## Measured on Chrome's player
+
+- After a seek `currentTime` goes on for some 25 ms, then waits about 40 ms for the player: it's true only after `SETTLE_TIME`. `VideoChaser` learns this delay (`startDelay`) and seeks ahead of it: don't correct the speed before, it spoils the measure.
+- With `preservesPitch` on, each change of speed from 1 loses 25 ms, with or without sound. It's off.
+
 ## Measured on Bitwig 6.1
 
 - Full frames and quarter frames leave before Start, Stop and clock, by the latency of the project: 53 ms in an empty one, 158 ms seen elsewhere. Start→Stop matches the transport display to the millisecond, so Start is the reference (`lead`).
@@ -25,4 +30,5 @@ MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `maste
 - A clock leaves together with Start and the next one is skipped: 41 ms, then 21 (at 120 BPM). Time is right, the count of clocks isn't: never derive the position from it. `TempoEstimator` skips the first clock after Start.
 - Loops and jumps send Stop, pointer, Continue at the exact moment (or only the pointer, by option): the song is at the pointer then, not at the next clock.
 - Play from a point off the grid: pointer and Continue leave when the song reaches the next sixteenth. A jump during playback to such a point rounds the pointer down instead: up to a sixteenth late, and nothing in the messages tells.
+- Beyond sixteenth 16383 (bar 1024) the pointer stays there. Other DAWs start again from 0.
 - The same project position is another time after a change of tempo, also while playing: the app follows at the next Start.
