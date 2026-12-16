@@ -19,7 +19,11 @@
 
 	<p class="text-left">
 		Check
-		<a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API" class="anchor">
+		<a
+			href="https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API"
+			target="_blank"
+			class="anchor"
+		>
 			developer.mozilla.org
 		</a> for more details.
 	</p>
@@ -200,7 +204,7 @@
 				</p>
 				<p>
 					Download <b>LiveMTC</b> from
-					<a href="https://www.showsync.com/tools" class="anchor">
+					<a href="https://www.showsync.com/tools" target="_blank" class="anchor">
 						https://www.showsync.com/tools
 					</a>. Instructions on installation and use are on the same page.
 				</p>

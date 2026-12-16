@@ -140,3 +140,24 @@ test('sidebar: hiding it with H does not lose the focus', async ({ page }) => {
 	await expect(page.locator('aside')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Show sidebar (H)' })).toBeFocused();
 });
+
+test('help: links to other sites open in another tab, so the video stays', async ({ page }) => {
+	await openApp(page);
+	for (const name of ['General', 'DAW Configuration', 'Support this project']) {
+		if (name === 'Support this project') {
+			await page.getByRole('button', { name: 'About', exact: true }).click();
+			await page.getByRole('button', { name }).click();
+		} else await openHelp(page, name);
+		if (name === 'DAW Configuration') {
+			await page.getByRole('button', { name: 'Ableton Live' }).click();
+		}
+		await expect(page.getByRole('dialog').locator('h2')).toBeVisible();
+		await expect(page.locator('.drawer a[href^="http"]:not([target="_blank"])')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.drawer')).toHaveCount(0);
+		if (name === 'General') await page.getByRole('button', { name: 'Help', exact: true }).click();
+		if (name === 'DAW Configuration') {
+			await page.getByRole('button', { name: 'Help', exact: true }).click();
+		}
+	}
+});
