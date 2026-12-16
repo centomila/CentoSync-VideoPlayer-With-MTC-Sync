@@ -67,8 +67,8 @@
 	"dependencies": {
 		"@fortawesome/free-brands-svg-icons": "^7.3.1",
 		"@fortawesome/free-solid-svg-icons": "^7.3.1",
-		"mediainfo.js": "^0.3.9",
-		"video.js": "^8.24.2"
+		"@videojs/html": "^10.9.0",
+		"mediainfo.js": "^0.3.9"
 	},
 	"imports": {
 		"#lib/*": "./src/lib/*"
