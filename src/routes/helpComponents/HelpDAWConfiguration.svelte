@@ -79,13 +79,17 @@
 				/>
 
 				<h4 class="h4 font-bold">Song Position Pointer (SPP)</h4>
+				<div class="blockquote space-y-2">
+					<p><strong class="text-warning-600-300-token">NOT RECOMMENDED:</strong></p>
+					<p>
+						Don't use SPP Mode with Bitwig Studio: use MTC, which is always superior. In SPP Mode,
+						Bitwig Studio doesn't always signal the loops, so the video can go on while the song
+						repeats.
+					</p>
+				</div>
 				<p>
-					SPP Mode is not recommended when MTC is available: Bitwig Studio doesn't always signal the
-					loops in this mode.
-				</p>
-				<p>
-					Enable <b>MIDI Clock</b>, <b>MIDI Clock Start/Stop messages</b> and <b>SPP</b> on the
-					port: without <b>SPP</b>, the video always starts from 0.
+					If you really need it, enable <b>MIDI Clock</b>, <b>MIDI Clock Start/Stop messages</b> and
+					<b>SPP</b> on the port: without <b>SPP</b>, the video always starts from 0.
 				</p>
 
 				<LightBoxCustom imgSrc="./Bitwig-Help-SPP.png" imgAlt="Bitwig Studio SPP Mode" />

@@ -168,7 +168,11 @@
 			{$appName} offers two different synchronization modes: MTC (MIDI Time Code) and SPP (Song Position
 			Pointer).
 		</p>
-		<p>MTC is the default and recommended mode.</p>
+		<p>
+			MTC is the default mode, and it's always superior to SPP: it sends the real time of the song,
+			so it follows loops, jumps and tempo changes, and it has no limit at bar 1024. Use SPP only if
+			your DAW can't send MTC, like <i>Reason Studio</i>.
+		</p>
 
 		<div class="space-y-4 border border-primary-600 p-4">
 			<ToggleSyncModeIsMtc idPrefix="help-" />
