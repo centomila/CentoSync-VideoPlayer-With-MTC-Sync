@@ -8,9 +8,8 @@
 
 	const drawerConfig = {
 		position: 'right' as const, // or 'left', 'top', or 'bottom'
-		rounded: 'rounded-xl',
-		width: 'w-full md:w-1/2 xl:w-1/3',
-		padding: 'p-8'
+		// Never the full width: a click beside it closes it
+		width: 'w-5/6 md:w-1/2 xl:w-1/3'
 	};
 
 	const HelpGeneralDrawer = { id: 'help-general', ...drawerConfig };

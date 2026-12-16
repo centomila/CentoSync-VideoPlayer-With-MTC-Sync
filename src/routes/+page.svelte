@@ -4,6 +4,12 @@
 	import MidiTimersContainer from './rightPane/TempoWidgetsContainer.svelte';
 	import { appName, appVersion, mediaInfoView, videoFile } from '#lib/stores.js';
 	import { fade } from 'svelte/transition';
+
+	/** It opens below the window: bring it into view. */
+	function scrollHere(node: HTMLElement) {
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		node.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+	}
 </script>
 
 <svelte:head>
@@ -14,12 +20,20 @@
 	class="flex max-h-full min-h-full max-w-full flex-col shadow-neutral-900"
 	transition:fade={{ delay: 0, duration: 150 }}
 >
-	<VideoFileTopBar />
-	<VideoComponent />
-	<MidiTimersContainer />
+	<div id="stage">
+		<VideoFileTopBar />
+		<VideoComponent />
+		<MidiTimersContainer />
+	</div>
 
 	{#if $mediaInfoView}
-		<div id="mediaInfoView" transition:fade={{ delay: 0, duration: 300 }}>
+		<!-- As tall as the window from the start: the page can scroll to it before the report is ready -->
+		<div
+			id="mediaInfoView"
+			class={$videoFile ? 'min-h-screen' : ''}
+			use:scrollHere
+			transition:fade={{ delay: 0, duration: 300 }}
+		>
 			{#await import('./rightPane/MediaInfoView.svelte') then { default: MediaInfoView }}
 				<MediaInfoView />
 			{/await}

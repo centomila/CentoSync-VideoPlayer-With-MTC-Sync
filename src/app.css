@@ -10,11 +10,31 @@ body.dragover {
 	opacity: 0.5;
 }
 
+/* The bar, the player and the widgets fill at most the window: the video gives way to the rest.
+   In a very low window they stay readable and the page scrolls. */
+#stage {
+	display: flex;
+	flex-direction: column;
+	max-height: max(100dvh, 20rem);
+}
+#stage > * {
+	flex: none;
+}
+
 /* The player (Video.js 10 elements, see rightPane/VideoComponent.svelte): the video at its own
-   proportions, no taller than the window, and the controls always over its bottom edge. */
+   proportions, in the room left by the stage, and the controls always over its bottom edge. */
+#stage > #video-container {
+	flex: 0 1 auto;
+}
+#video-container,
+#video-container video-player,
+#video-container media-container {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
 #video-container media-container {
 	position: relative;
-	display: block;
 	container-type: inline-size;
 	line-height: 0;
 	background-color: #000;
@@ -24,7 +44,7 @@ body.dragover {
 	display: block;
 	width: 100%;
 	height: auto;
-	max-height: calc(100dvh - 12dvh);
+	min-height: 0;
 }
 
 .player-bar {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIP, openApp, PORT_2 } from './harness.js';
+import { CLIP, loadClip, openApp, PORT_2 } from './harness.js';
 
 async function openHelp(page: Page, name: string) {
 	await page.getByRole('button', { name: 'Help', exact: true }).click();
@@ -20,15 +20,23 @@ test('help: the keyboard goes into the page and comes back when it closes', asyn
 	await expect(button).toBeFocused();
 });
 
-test('help: the close button stays in sight and gives the focus back', async ({ page }) => {
-	await openApp(page);
-	const button = await openHelp(page, 'General');
-	const close = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
-	await page.getByTestId('drawer').evaluate((drawer) => drawer.scrollTo(0, drawer.scrollHeight));
-	await expect(close).toBeInViewport({ ratio: 1 });
-	await close.click();
-	await expect(page.locator('.drawer')).toHaveCount(0);
-	await expect(button).toBeFocused();
+test('help: it is against the edges of the window, and a click beside it closes it', async ({
+	page
+}) => {
+	for (const width of [1920, 600]) {
+		await page.setViewportSize({ width, height: 800 });
+		await openApp(page);
+		await openHelp(page, 'General');
+		// Against the top, right and bottom edges of the window, once it has slid in
+		await expect
+			.poll(async () => {
+				const box = (await page.getByTestId('drawer').boundingBox())!;
+				return [box.y, box.x + box.width, box.height].map(Math.round);
+			})
+			.toEqual([0, width, 800]);
+		await page.mouse.click(20, 400);
+		await expect(page.locator('.drawer')).toHaveCount(0);
+	}
 });
 
 test('sidebar: the theme selector is always in sight and covers nothing', async ({ page }) => {
@@ -332,4 +340,48 @@ test('drag: only files dim the page', async ({ page }) => {
 	await expect(page.locator('body')).not.toHaveClass(/dragover/);
 	await enter(true);
 	await expect(page.locator('body')).toHaveClass(/dragover/);
+});
+
+test('widgets: whole under the video, whatever the size of the window', async ({ page }) => {
+	await openApp(page);
+	const widgets = page.locator('#stage > :last-child');
+	const video = page.locator('#video-container');
+	for (const loaded of [false, true]) {
+		if (loaded) await loadClip(page);
+		for (const [width, height] of [
+			[2000, 1000],
+			[1280, 720],
+			[1920, 500],
+			[800, 900]
+		]) {
+			await page.setViewportSize({ width, height });
+			await expect(widgets).toBeInViewport({ ratio: 1 });
+			const above = (await video.boundingBox())!;
+			const below = (await widgets.boundingBox())!;
+			expect(above.height).toBeGreaterThan(100);
+			expect(Math.abs(below.y - above.y - above.height)).toBeLessThan(1);
+			await expect(page.locator('video')).toHaveJSProperty(
+				'offsetHeight',
+				Math.round(above.height)
+			);
+		}
+	}
+});
+
+test('media info: the page scrolls to it when it opens', async ({ page }) => {
+	await openApp(page);
+	await loadClip(page);
+	const info = page.locator('#mediaInfoView');
+	const top = async () => Math.abs(Math.round((await info.boundingBox())!.y));
+	await page.getByTitle('Show Video File Detailed Info').click();
+	await expect.poll(top).toBe(0);
+	await expect(info).toContainText('General');
+	await expect.poll(top).toBe(0);
+	await page.evaluate(() => scrollTo(0, 0));
+	await page.getByTitle('Hide Video File Detailed Info').click();
+	await expect(info).toHaveCount(0);
+	// The same from the sidebar
+	await page.getByRole('button', { name: 'Widgets', exact: true }).click();
+	await page.getByLabel('Video File Detailed Info').check();
+	await expect.poll(top).toBe(0);
 });
