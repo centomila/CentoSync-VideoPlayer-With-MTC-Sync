@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIP, openApp } from './harness.js';
+import { CLIP, openApp, PORT_2 } from './harness.js';
 
 async function openHelp(page: Page, name: string) {
 	await page.getByRole('button', { name: 'Help', exact: true }).click();
@@ -63,4 +63,55 @@ test('video: the button to load one is reachable from the keyboard', async ({ pa
 	await input.focus();
 	await page.keyboard.press('h');
 	await expect(page.locator('aside')).toHaveCount(0);
+});
+
+test('load: damaged or unknown saved values are ignored', async ({ page }) => {
+	await openApp(page);
+	await page.evaluate(() => {
+		localStorage.setItem('theme', 'gone');
+		localStorage.setItem('mtcFrameRate', '48');
+		localStorage.setItem('syncModeIsMTC', 'yes');
+		localStorage.setItem('videoAlwaysSync', '0');
+		localStorage.setItem('videoOffsetSeconds', 'abc');
+	});
+	await page.getByRole('button', { name: 'Load', exact: true }).click();
+	await expect(page.locator('body')).toHaveAttribute('data-theme', 'cento-minimal');
+	await expect(page.locator('#theme-selector')).toHaveValue('cento-minimal');
+	await expect(page.locator('#mtc-frame-rate')).toHaveValue('auto');
+	await expect(page.getByRole('checkbox', { name: 'Always Sync' })).toBeChecked();
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	await expect(page.locator('#offset-video-seconds')).toHaveValue('0');
+});
+
+test('save and load: every setting comes back', async ({ page }) => {
+	await openApp(page);
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	await page.getByRole('button', { name: 'Widgets' }).click();
+	const settings = async () => ({
+		values: await page
+			.locator('aside select, aside input[type=number]')
+			.evaluateAll((items) => items.map((item) => (item as HTMLInputElement).value)),
+		checked: await page
+			.locator('aside input[type=checkbox]')
+			.evaluateAll((items) => items.map((item) => (item as HTMLInputElement).checked))
+	});
+	await page.locator('#midi-inputs-spp').selectOption(PORT_2);
+	await page.locator('#midi-inputs-mtc').selectOption(PORT_2);
+	await page.locator('#mtc-frame-rate').selectOption('29.97 DF');
+	await page.locator('#theme-selector').selectOption('rocket');
+	await page.locator('#offset-video-minutes').fill('-2');
+	await page.locator('#offset-video-seconds').fill('1.5');
+	// "Video File Detailed Info" is a view, not a setting
+	for (const box of await page.locator('aside input[type=checkbox]').all()) {
+		const name = await box.evaluate((item: HTMLInputElement) => item.labels?.[0].innerText);
+		if (name !== 'Video File Detailed Info') await box.click();
+	}
+	const saved = await settings();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.reload();
+	await page.locator('#midi-inputs-spp').waitFor();
+	await page.getByRole('button', { name: 'Load', exact: true }).click();
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	await page.getByRole('button', { name: 'Widgets' }).click();
+	await expect.poll(settings).toEqual(saved);
 });

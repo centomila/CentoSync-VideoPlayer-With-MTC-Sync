@@ -2,21 +2,7 @@
 	import Icon from '#lib/Icon.svelte';
 	import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
 	import { LightSwitch } from '@skeletonlabs/skeleton';
-	import { theme } from '#lib/stores.js';
-
-	const themeList = [
-		'cento-minimal',
-		'cento-bitwig',
-		'skeleton',
-		'modern',
-		'rocket',
-		'seafoam',
-		'vintage',
-		'sahara',
-		'hamlindigo',
-		'gold-nouveau',
-		'crimson'
-	];
+	import { theme, themes } from '#lib/stores.js';
 
 	$: if (typeof document !== 'undefined') document.body.dataset.theme = $theme;
 </script>
@@ -29,7 +15,7 @@
 			class="border-1 select bg-surface-200-700-token border-surface-300-600-token max-w-36 py-1 text-xs capitalize"
 			id="theme-selector"
 		>
-			{#each themeList as t (t)}
+			{#each themes as t (t)}
 				<option value={t}>{t}</option>
 			{/each}
 		</select>
