@@ -13,8 +13,9 @@
 	const stepSeconds = 0.01;
 	const stepMinutes = 1;
 
-	function handlePointerDown(increment: boolean, unit: 'seconds' | 'minutes') {
+	function handlePointerDown(increment: boolean, unit: 'seconds' | 'minutes', button = 0) {
 		clearInterval(interval);
+		if (button !== 0) return; // A menu opened by the right button would swallow the release
 		function update() {
 			if (unit === 'seconds') {
 				$videoOffsetSeconds = Number(
@@ -32,6 +33,13 @@
 
 	function handlePointerUp() {
 		clearInterval(interval);
+	}
+
+	/** Enter and Space: a click that no pointer made. One step, repeated while Enter is held. */
+	function handleKeyboard(event: MouseEvent, increment: boolean, unit: 'seconds' | 'minutes') {
+		if (event.detail !== 0) return;
+		handlePointerDown(increment, unit);
+		handlePointerUp();
 	}
 </script>
 
@@ -66,7 +74,9 @@
 
 			<button
 				class="variant-filled-primary btn hover:variant-filled-secondary"
-				on:pointerdown={() => handlePointerDown(false, 'minutes')}
+				aria-label="Decrease offset minutes"
+				on:pointerdown={(event) => handlePointerDown(false, 'minutes', event.button)}
+				on:click={(event) => handleKeyboard(event, false, 'minutes')}
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>
@@ -74,7 +84,9 @@
 			</button>
 			<button
 				class="variant-filled-primary btn hover:variant-filled-secondary"
-				on:pointerdown={() => handlePointerDown(true, 'minutes')}
+				aria-label="Increase offset minutes"
+				on:pointerdown={(event) => handlePointerDown(true, 'minutes', event.button)}
+				on:click={(event) => handleKeyboard(event, true, 'minutes')}
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>
@@ -112,7 +124,9 @@
 			/>
 			<button
 				class="variant-filled-primary btn hover:variant-filled-secondary"
-				on:pointerdown={() => handlePointerDown(false, 'seconds')}
+				aria-label="Decrease offset seconds"
+				on:pointerdown={(event) => handlePointerDown(false, 'seconds', event.button)}
+				on:click={(event) => handleKeyboard(event, false, 'seconds')}
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>
@@ -120,7 +134,9 @@
 			</button>
 			<button
 				class="variant-filled-primary btn hover:variant-filled-secondary"
-				on:pointerdown={() => handlePointerDown(true, 'seconds')}
+				aria-label="Increase offset seconds"
+				on:pointerdown={(event) => handlePointerDown(true, 'seconds', event.button)}
+				on:click={(event) => handleKeyboard(event, true, 'seconds')}
 				on:pointerup={handlePointerUp}
 				on:pointerleave={handlePointerUp}
 			>

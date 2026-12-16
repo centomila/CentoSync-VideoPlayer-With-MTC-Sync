@@ -33,3 +33,18 @@ test('help: Escape on an enlarged image leaves the page open', async ({ page }) 
 	await page.keyboard.press('Escape');
 	await expect(page.locator('.drawer')).toHaveCount(0);
 });
+
+test('offset: the buttons work from the keyboard and have a name', async ({ page }) => {
+	await openApp(page);
+	await page.getByRole('button', { name: 'Video Player' }).click();
+	const seconds = page.locator('#offset-video-seconds');
+	await page.getByRole('button', { name: 'Increase offset seconds' }).press('Enter');
+	await expect(seconds).toHaveValue('0.01');
+	await page.getByRole('button', { name: 'Decrease offset seconds' }).press('Space');
+	await expect(seconds).toHaveValue('0');
+	await page.getByRole('button', { name: 'Increase offset minutes' }).press('Enter');
+	await expect(page.locator('#offset-video-minutes')).toHaveValue('1');
+	// One step for a click too, not two
+	await page.getByRole('button', { name: 'Increase offset seconds' }).click();
+	await expect(seconds).toHaveValue('0.01');
+});
