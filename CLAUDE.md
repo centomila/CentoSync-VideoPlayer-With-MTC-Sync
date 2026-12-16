@@ -5,7 +5,7 @@ Web app (static SvelteKit site) that keeps a local video in sync with a DAW over
 ## Commands
 
 - `npm run dev`, `npm run build` (output in `build/`), `npm run check`, `npm run lint`, `npm run format`
-- `npm run test:unit` (Vitest), `npm run test:integration` (Playwright, uses the installed Chrome and reuses a server on port 4173: rebuild first if one is running)
+- `npm run test:unit` (Vitest), `npm run test:integration` (Playwright, uses the installed Chrome and reuses a server on port 4173, or `TEST_PORT`: rebuild first if one is running)
 - `npm run sender`: a page that simulates a DAW on a real MIDI port
 
 ## Map
