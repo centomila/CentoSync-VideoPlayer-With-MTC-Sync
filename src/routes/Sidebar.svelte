@@ -48,6 +48,7 @@
 		h-screen
 		w-80
 		max-w-80
+		scroll-pb-20
 		flex-col
 		overflow-y-auto
 		border-r
@@ -136,9 +137,13 @@
 			<div class="border-surface-300-600-token space-y-4 border-b font-normal">
 				<HelpComponent />
 			</div>
-			<div class="bg-surface-300-600-token border-surface-300-600-token border-b p-4 shadow-2xl">
-				<ThemeSelector />
-			</div>
+		</div>
+
+		<!-- Always visible, also when the rest has to be scrolled -->
+		<div
+			class="bg-surface-300-600-token border-surface-300-600-token sticky bottom-0 z-10 border-b p-4 shadow-2xl"
+		>
+			<ThemeSelector />
 		</div>
 
 		<Copyright />

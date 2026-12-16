@@ -2,6 +2,8 @@
 	import '../app.css';
 	import { onMount, tick, type Component, type Snippet } from 'svelte';
 	import { Drawer, getDrawerStore, initializeStores } from '@skeletonlabs/skeleton';
+	import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
+	import Icon from '#lib/Icon.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import { startSync } from '#lib/sync/engine.js';
 
@@ -46,6 +48,18 @@
 
 <Drawer zIndex="z-50" labelledby="drawer-title">
 	{#if $drawerStore.id && pages[$drawerStore.id]}
+		<!-- No taller and no wider than the margin of the pages: it never covers their text -->
+		<div class="sticky top-0 z-10 flex h-0 justify-end">
+			<button
+				type="button"
+				class="m-1 flex h-7 w-7 flex-none items-center justify-center rounded-full hover:variant-filled-primary"
+				aria-label="Close"
+				title="Close (Esc)"
+				onclick={() => drawerStore.close()}
+			>
+				<Icon icon={faXmark} />
+			</button>
+		</div>
 		{#await pages[$drawerStore.id]() then { default: Page }}
 			<div use:focusPage><Page /></div>
 		{/await}

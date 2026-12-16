@@ -20,6 +20,36 @@ test('help: the keyboard goes into the page and comes back when it closes', asyn
 	await expect(button).toBeFocused();
 });
 
+test('help: the close button stays in sight and gives the focus back', async ({ page }) => {
+	await openApp(page);
+	const button = await openHelp(page, 'General');
+	const close = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
+	await page.getByTestId('drawer').evaluate((drawer) => drawer.scrollTo(0, drawer.scrollHeight));
+	await expect(close).toBeInViewport({ ratio: 1 });
+	await close.click();
+	await expect(page.locator('.drawer')).toHaveCount(0);
+	await expect(button).toBeFocused();
+});
+
+test('sidebar: the theme selector is always in sight and covers nothing', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 600 });
+	await openApp(page);
+	for (const name of ['Video Player', 'Widgets', 'About', 'Help']) {
+		await page.getByRole('button', { name, exact: true }).click();
+	}
+	await expect(page.locator('#theme-selector')).toBeInViewport({ ratio: 1 });
+	// The last link can still be reached, and it isn't left under the selector
+	const last = page.getByRole('button', { name: 'DAW Configuration' });
+	await last.focus();
+	await expect
+		.poll(async () => {
+			const link = await last.boundingBox();
+			const selector = await page.locator('#theme-selector').boundingBox();
+			return link!.y + link!.height <= selector!.y;
+		})
+		.toBe(true);
+});
+
 test('help: Escape on an enlarged image leaves the page open', async ({ page }) => {
 	await openApp(page);
 	await openHelp(page, 'DAW Configuration');
