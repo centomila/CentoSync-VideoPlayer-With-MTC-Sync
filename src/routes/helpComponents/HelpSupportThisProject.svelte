@@ -2,7 +2,6 @@
 	import Icon from '#lib/Icon.svelte';
 	import { faGithub } from '@fortawesome/free-brands-svg-icons/faGithub';
 	import { faHeart } from '@fortawesome/free-solid-svg-icons/faHeart';
-	import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
 	import { TableOfContents, tocCrawler } from '@skeletonlabs/skeleton';
 	import { appName } from '#lib/stores.js';
 </script>
@@ -12,10 +11,6 @@
 
 	<div>
 		<h2 class="h2 mb-4" id="drawer-title">Support This Project</h2>
-		<p>
-			First of all, thank you so much for visiting this page. Your support truly means the world to
-			me.
-		</p>
 	</div>
 
 	<hr />
@@ -34,35 +29,13 @@
 
 	<div class="space-y-4">
 		<h3 class="h3">
-			<span><Icon icon={faHeart} class="mr-4" />Support My Work</span>
+			<span><Icon icon={faHeart} class="mr-4" />Say thanks</span>
 		</h3>
+		<p><b>{$appName}</b> is free. No cookies, no ads.</p>
 		<p>
-			If you find CentoSync useful, consider supporting me on Patreon! If it's not within your
-			budget, no worries at all. Your support in any form is already more than enough!
-		</p>
-
-		<button
-			class="variant-filled-primary btn w-full"
-			on:click={() => {
-				window.open('https://patreon.com/Centomila', '_blank');
-			}}
-		>
-			patreon.com/Centomila
-		</button>
-	</div>
-	<hr />
-	<div class="space-y-4">
-		<h3 class="h3">
-			<span><Icon icon={faMusic} class="mr-4" />Checkout My Music</span>
-		</h3>
-		<p>
-			Whether you love it or not, give my music a listen—someone out there enjoys it! You can check
-			it out here:
-		</p>
-		<p>
-			<a href="https://centomila.com/music/" target="_blank" class="anchor">
-				https://centomila.com/music/
-			</a><br />
+			If it's useful to you, give my music a listen. Whether you love it or not, someone out there
+			enjoys it:
+			<a href="https://centomila.com/music/" target="_blank" class="anchor">centomila.com/music</a>
 		</p>
 		<p>
 			<i>
@@ -88,6 +61,19 @@
 				Beatport
 			</a> (techno tracks only).
 		</p>
+		<p>
+			If music isn't your thing, a tip on Patreon works too. And if that's not in your budget, no
+			worries at all.
+		</p>
+
+		<button
+			class="variant-filled-primary btn w-full"
+			on:click={() => {
+				window.open('https://www.patreon.com/Centomila', '_blank');
+			}}
+		>
+			patreon.com/Centomila
+		</button>
 	</div>
 	<hr />
 	<div class="space-y-4">

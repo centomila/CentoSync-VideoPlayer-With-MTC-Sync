@@ -112,6 +112,10 @@ This project is licensed under the [MIT License](LICENSE.md).
 
 For questions or issues, please [open an issue](https://github.com/centomila/CentoSync-VideoPlayer-With-MTC-Sync/issues) on GitHub.
 
-### Support My Work
+### Say thanks
 
-If you find CentoSync useful, consider supporting me on [Patreon](https://patreon.com/Centomila)! If it's not within your budget, no worries at all—your support in any form is already more than enough.
+CentoSync is free. No cookies, no ads.
+
+If it's useful to you, give my music a listen. Whether you love it or not, someone out there enjoys it: [centomila.com/music](https://centomila.com/music/)
+
+If music isn't your thing, a tip on [Patreon](https://www.patreon.com/Centomila) works too. And if that's not in your budget, no worries at all.
