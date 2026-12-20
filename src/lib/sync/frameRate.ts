@@ -143,6 +143,16 @@ export class FormatDetector {
 		return options.find((item) => item.drop === realDrop) ?? options[0];
 	}
 
+	/**
+	 * The second changed and the frame number went on: a jump of a second, or the "29 FPS" of Bitwig
+	 * seen for the first time. The frame number tells which one when it restarts, within a second.
+	 */
+	get undecided(): boolean {
+		return (
+			this.slipped && this.previous !== null && this.realSeconds[this.previous.rate] === undefined
+		);
+	}
+
 	/** One more quarter frame, in sequence, at a time in ms. */
 	quarterFrame(time: number, code: number): void {
 		if (code !== this.code) this.forget();

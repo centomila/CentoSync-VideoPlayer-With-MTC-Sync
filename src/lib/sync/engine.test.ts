@@ -219,6 +219,39 @@ describe('engine: MTC', () => {
 		}
 	});
 
+	// The first time, the "29 FPS" of Bitwig is read as drop frame. When its seconds change before its
+	// frame numbers restart it looked like a jump of a second: the video went there and came back.
+	it('the 29 FPS of Bitwig is learned without a jump of the video', async () => {
+		rig = await openRig();
+		const daw = rig.daw({ rate: 2, format: '29.97 Bitwig', lead: 53 });
+		daw.locate(115);
+		await rig.run(300);
+		daw.play();
+		await rig.run(500);
+		let worst = 0;
+		for (let i = 0; i < 350; i++) {
+			await rig.run(10);
+			worst = Math.max(worst, Math.abs(error(daw)));
+		}
+		expect(worst).toBeLessThan(0.2);
+		expect(Math.abs(error(daw))).toBeLessThan(0.02);
+		expect(rig.video.seeks).toBeLessThanOrEqual(3);
+	});
+
+	// The other meaning of a second that changes while the frame numbers go on
+	it.each([2, 3])(
+		'a jump of one second without a full frame is followed, rate code %i',
+		async (rate) => {
+			rig = await openRig();
+			const daw = rig.daw({ rate, fullFrames: false });
+			daw.play();
+			await rig.run(2000);
+			daw.locate(daw.at(performance.now()) + 1.07);
+			await rig.run(1500);
+			expect(Math.abs(error(daw))).toBeLessThan(0.02);
+		}
+	);
+
 	// Bitwig sends a full frame at every loop, and each one restarts the measure of the rate, that
 	// needs about 6 s without interruptions: in a loop of 2 or 4 bars it never ends. Here 29.97 non
 	// drop travels with the code of 30, one hour into the project: the video is 3.6 s off.

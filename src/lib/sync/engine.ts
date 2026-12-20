@@ -225,6 +225,11 @@ function onTimecodePort(data: Uint8Array, time: number): void {
 			if (clock.running) {
 				pendingLocate = null;
 				lastSign = time;
+				// Not followed until it's known what it is: the clock goes on by itself meanwhile
+				if (!chosenFormat && detector.undecided) {
+					update(performance.now());
+					return;
+				}
 				if (lead === null) {
 					const advance = position - clock.at(time);
 					// Up to a frame it's only the rounding of the full frame message. Without one, the

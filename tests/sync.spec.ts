@@ -46,10 +46,12 @@ async function playLate(page: Page, start: number) {
 	await page.evaluate((start) => (window.daw.locate(start), window.daw.play()), start);
 }
 
+// Each start is on a frame. A full frame says no more than that, and with a lead the rest can't be
+// told from it: the video would be late by that much, up to a frame, on top of what is measured here.
 for (const [format, rate, start] of [
-	['23.976', 0, 115],
-	['29.97', 3, 115],
-	['29.97', 2, 117], // Known after the change of minute
+	['23.976', 0, (2758 * 1001) / 24000],
+	['29.97', 3, (3448 * 1001) / 30000],
+	['29.97', 2, (3508 * 1001) / 30000], // Known after the change of minute, at 120 s
 	['29.97 Bitwig', 2, 115],
 	['29', 2, 115]
 ] as const) {

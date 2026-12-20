@@ -26,6 +26,7 @@ MIDI message → `timecode.ts` + `frameRate.ts` / `tempo.ts` (decode) → `maste
 - Full frame positions are rounded down to the frame: up to one frame of error when starting from a point that isn't on a frame. MTC doesn't carry more.
 - MIDI clock also runs while stopped.
 - "29 FPS" is 29.97 with the drop frame code, but nothing is dropped: seconds are real time, the frame number is the count of 29.97 fps frames modulo 30. So they change at different moments (01:08:27, 01:09:29, 01:09:01). It's the format `29.97 Bitwig`.
+- Until that format is recognised, a second that changes while the frame number goes on isn't followed (`detector.undecided`): it looked like a jump of one second, and the video went there and back.
 - Without its SPP button it sends only Start, from any position.
 - SPP: at a jump it sends Stop, pointer, Continue. At the end of a loop sometimes it does, sometimes it sends nothing at all: loops can only be followed with MTC.
 
