@@ -10,10 +10,17 @@
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		node.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 	}
+
+	/** In the page written by the build, read by search engines and link cards, only what never changes. */
+	const title = $derived(
+		typeof document === 'undefined'
+			? `${$appName} - Video Player with MTC Sync`
+			: `${$appName} ${$appVersion} - ${$videoFile?.name ?? 'No video loaded'}`
+	);
 </script>
 
 <svelte:head>
-	<title>{$appName} {$appVersion} - {$videoFile?.name ?? 'No video loaded'}</title>
+	<title>{title}</title>
 </svelte:head>
 
 <section
